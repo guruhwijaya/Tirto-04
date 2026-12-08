@@ -121,6 +121,7 @@ details.ex{margin-top:14px}details.ex>summary{cursor:pointer;font-weight:600;pad
 #pvw .pvh b{flex:1;min-width:0;font-size:13px;word-break:break-all}#pvw .pvh span{display:flex;gap:6px;flex:none}
 #pvw .btn{flex:none;padding:8px 12px;font-size:14px}#pvw .btn.xo{background:var(--card);color:var(--ac)}
 #pvw .pvb{flex:1;overflow:auto;padding:8px;-webkit-overflow-scrolling:touch}
+.rm{margin:0 0 12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:14px;line-height:1.4}.rm.w{background:#fff4d6;border-color:#e0a800}.rm.ok{background:#e3f7e8;border-color:#2e9e4f}.rm small{display:block;color:var(--mut);margin-top:4px}.gd{font-size:14px;color:var(--ink)}.gd ol{margin:6px 0 0;padding-left:20px}.gd li{margin:4px 0}
 </style></head><body><main>
 <div id="login"><canvas id="bg3"></canvas><div id="ck"><b></b><span></span></div>
 <div class="lw"><div class="lc">
@@ -141,6 +142,7 @@ details.ex{margin-top:14px}details.ex>summary{cursor:pointer;font-weight:600;pad
  <nav><button data-v="catat" class="on">Catat</button><button data-v="album">Album</button><button data-v="prog">Progres</button><button data-v="admin" id="na" class="hide">Admin</button></nav>
  <div class="syw"><p class="info sy run" id="sy" style="margin:0;font-size:13px;cursor:pointer"><i class="sd"></i><span class="st"><span class="t">Menyiapkan...</span></span></p><button type="button" class="syb hide" id="syb">Detail</button></div><div class="syp hide" id="syp"></div>
  <section id="v-catat">
+  <div class="rm hide" id="rm"></div>
   <label>Nama konsumen</label><input id="sq" type="search" placeholder="Cari nama atau nomor" autocomplete="off"><div style="height:8px"></div><select id="nm"></select><p class="info" id="sc"></p>
   <label>Bulan</label><select id="bl"></select>
    <label class="xk hide" id="edw"><input type="checkbox" id="ed">Mode edit: tampilkan juga yang sudah dicatat (khusus Admin)</label>
@@ -154,6 +156,7 @@ details.ex{margin-top:14px}details.ex>summary{cursor:pointer;font-weight:600;pad
   <label class="xk hide" id="nofw"><input type="checkbox" id="nof">Isi tanpa foto (khusus Admin, untuk data bulan sebelumnya)</label>
   <div class="sp"></div><button class="btn p" id="sv" style="width:100%">Simpan</button>
   <p class="info" id="ms"></p>
+  <details class="ex"><summary>Panduan jadwal</summary><div class="gd" id="gd"></div></details>
  </section>
  <section id="v-album" class="hide">
   <label>Nama konsumen</label><input id="as" type="search" placeholder="Cari nama atau nomor" autocomplete="off"><div style="height:8px"></div><select id="an"></select>
@@ -198,6 +201,11 @@ details.ex{margin-top:14px}details.ex>summary{cursor:pointer;font-weight:600;pad
   <label>Batas pemakaian per bulan (m³)</label>
   <div class="row"><input id="mx" type="number" inputmode="numeric" min="50" max="5000" placeholder="Contoh: 300"><button class="btn p" id="mxs" style="flex:0 0 96px">Simpan</button></div>
   <p class="info" id="mxi">Pemakaian di atas angka ini tidak bisa disimpan petugas (dianggap salah input). Berlaku di semua HP.</p>
+  <label>Jadwal catat &amp; tagih (tanggal 1–28)</label>
+  <div class="row"><input id="jc1" type="number" inputmode="numeric" min="1" max="28" placeholder="Catat dari"><input id="jc2" type="number" inputmode="numeric" min="1" max="28" placeholder="Catat sampai"></div>
+  <div class="row" style="margin-top:8px"><input id="jt1" type="number" inputmode="numeric" min="1" max="28" placeholder="Tagih dari"><input id="jt2" type="number" inputmode="numeric" min="1" max="28" placeholder="Tagih sampai"></div>
+  <div class="row" style="margin-top:8px"><button class="btn p" id="jds">Simpan jadwal</button><button class="btn" id="jics">Unduh pengingat HP</button></div>
+  <p class="info" id="jdi">Pengingat muncul di halaman Catat sesuai tanggal. Tombol kedua membuat pengingat berulang di kalender HP.</p>
   <label>Kelola konsumen</label>
   <input id="xs" type="search" placeholder="Cari nama atau nomor" autocomplete="off">
   <div style="height:8px"></div>
@@ -356,7 +364,7 @@ $("#rkb").onclick=async()=>{const v=$("#rkp").value,e=$("#rke");
   e.textContent="";$("#rkp").value="";ls.s("rekap_ok",String(Date.now()));location.href=REKAP_URL};
 $("#rkp").onkeydown=ev=>{if(ev.key==="Enter")$("#rkb").click()};
 $("#out").onclick=()=>{try{localStorage.removeItem("sesi")}catch(e){}role=null;$("#ed").checked=false;$("#edw").classList.add("hide");$("#nof").checked=false;$("#nofw").classList.add("hide");$("#pc").classList.remove("hide");$("#big").style.display="none";$("#app").classList.add("hide");$("#login").classList.remove("hide");show("catat",1)};
-let CV="catat";function show(v,np){if(!np&&v!==CV){try{history.pushState({v:v},"")}catch(e){}}CV=v;if(v==="catat")rebuild();if(v==="admin"){setTimeout(devRender,0);fbUI(1);$("#mx").value=MAXU}["catat","album","prog","admin"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="album")album();if(v==="prog")prog();if(v==="admin")count()}
+let CV="catat";function show(v,np){if(!np&&v!==CV){try{history.pushState({v:v},"")}catch(e){}}CV=v;if(v==="catat")rebuild();if(v==="admin"){setTimeout(devRender,0);fbUI(1);$("#mx").value=MAXU;jdFill()}["catat","album","prog","admin"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="album")album();if(v==="prog")prog();if(v==="admin")count()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 async function info(){const i=$("#nm").value;$("#no").value=i===""?"":+i+1;const el=$("#inf"),mh=$("#mh");el.className="info";mh.textContent="";
  if(i===""){el.textContent="";return}
@@ -728,7 +736,7 @@ async function rebuild(){const m=+$("#bl").value,d=await doneSet(m),q=$("#sq").v
  const edm=role==="admin"&&$("#ed").checked;
  N.forEach((t,i)=>{if((d.has(i+1)&&!edm)||DEL.has(i+1))return;const l=(i+1)+". "+t;if(q&&!l.toLowerCase().includes(q))return;n++;h+='<option value="'+i+'">'+(edm&&d.has(i+1)?"✓ ":"")+l+'</option>'});
  $("#nm").innerHTML=h;if(sel!==""&&$("#nm").querySelector('option[value="'+sel+'"]'))$("#nm").value=sel;
- $("#sc").textContent=(q&&!n)?"Tidak ada nama yang cocok, atau sudah dicatat bulan ini.":"Belum dicatat bulan ini: "+(N.length-DEL.size-[...d].filter(x=>!DEL.has(x)).length)+" dari "+(N.length-DEL.size)+(q?" · hasil pencarian: "+n:"")+((await isLocked(yearFor(m),m))?" · 🔒 Bulan ini dikunci, tidak bisa menyimpan.":"");info()}
+ $("#sc").textContent=(q&&!n)?"Tidak ada nama yang cocok, atau sudah dicatat bulan ini.":"Belum dicatat bulan ini: "+(N.length-DEL.size-[...d].filter(x=>!DEL.has(x)).length)+" dari "+(N.length-DEL.size)+(q?" · hasil pencarian: "+n:"")+((await isLocked(yearFor(m),m))?" · 🔒 Bulan ini dikunci, tidak bisa menyimpan.":"");info();remind()}
 $("#sq").oninput=rebuild;$("#bl").addEventListener("change",rebuild);
 function afilter(na){const q=$("#as").value.trim().toLowerCase(),sel=$("#an").value;let h='<option value="">Pilih nama konsumen</option>',n=0,last=-1;
  N.forEach((t,i)=>{if(DEL.has(i+1))return;const l=(i+1)+". "+t;if(q&&!l.toLowerCase().includes(q))return;n++;last=i;h+='<option value="'+i+'">'+l+'</option>'});
@@ -742,8 +750,25 @@ async function prevR(no,y,m){const p=await get(key(no,m===0?y-1:y,(m+11)%12));if
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 $("#mxs").onclick=async()=>{const i=$("#mxi");if(role!=="admin")return;const n=Math.round(+$("#mx").value);
  if(!$("#mx").value||isNaN(n)||n<50||n>5000){i.className="info err";i.textContent="Isi angka antara 50 dan 5000.";return}
- await put("_cfg",{maxu:n,at:new Date().toISOString()});MAXU=n;i.className="info ok";i.textContent="Tersimpan: batas "+n+" m³ per bulan (sekitar "+Math.round(n*1000/30).toLocaleString("id-ID")+" liter per hari). Berlaku di semua HP setelah sinkron."};
-async function loadMaxu(){try{const c=await get("_cfg");if(c&&typeof c==="object"){const n=Math.round(+c.maxu);if(n>=50&&n<=5000)MAXU=n}}catch(e){}}
+ await put("_cfg",{maxu:n,cs:JD.cs,ce:JD.ce,ts:JD.ts,te:JD.te,at:new Date().toISOString()});MAXU=n;i.className="info ok";i.textContent="Tersimpan: batas "+n+" m³ per bulan (sekitar "+Math.round(n*1000/30).toLocaleString("id-ID")+" liter per hari). Berlaku di semua HP setelah sinkron."};
+async function loadMaxu(){try{const c=await get("_cfg");if(c&&typeof c==="object"){const n=Math.round(+c.maxu);if(n>=50&&n<=5000)MAXU=n;["cs","ce","ts","te"].forEach(k=>{const v=Math.round(+c[k]);if(v>=1&&v<=28)JD[k]=v})}}catch(e){}}
+
+const JD={cs:25,ce:28,ts:1,te:10};
+async function remind(){const el=$("#rm");if(!el)return;const t=new Date(),d=t.getDate(),m=t.getMonth()+1,tot=N.length-DEL.size;let h="",c="";
+ if(d>=JD.cs&&d<=JD.ce){const s=await doneSet(m),n=tot-[...s].filter(x=>!DEL.has(x)).length;
+  if(n>0){c="w";h="📝 <b>Saatnya mencatat meter.</b> Bulan "+B[m-1]+": belum dicatat "+n+" dari "+tot+"."}else{c="ok";h="✅ Semua meter bulan "+B[m-1]+" sudah dicatat. Cek di Progres lalu kunci bulan."}}
+ else if(d>=JD.ts&&d<=JD.te){const pm=m===1?12:m-1;c="w";h="💰 <b>Saatnya menagih.</b> Tagihan pemakaian bulan "+B[pm-1]+". Buka Progres → Cetak, unduh &amp; kirim."}
+ else h="Belum waktunya. Berikutnya: catat tgl "+JD.cs+", tagih tgl "+JD.ts+".";
+ el.className="rm"+(c?" "+c:"");el.innerHTML=h+"<small>Jadwal: catat tgl "+JD.cs+"–"+JD.ce+" · tagih tgl "+JD.ts+"–"+JD.te+" bulan berikutnya</small>";
+ const g=$("#gd");if(g)g.innerHTML="<ol><li><b>Awal:</b> catat semua meter di tanggal patokan. Catatan pertama jadi angka awal, belum ditagih.</li><li><b>Tiap bulan, tgl "+JD.cs+"–"+JD.ce+":</b> catat angka meter + foto yang jelas.</li><li><b>Setelah semua tercatat:</b> cek di Progres (❌ ⛔ ⚠), perbaiki, lalu Kunci bulan.</li><li><b>Tgl "+JD.ts+"–"+JD.te+" bulan berikutnya:</b> cetak kartu atau tabel di Progres, lalu tagih. Yang ditagih = pemakaian bulan lalu.</li></ol>"}
+function jdFill(){$("#jc1").value=JD.cs;$("#jc2").value=JD.ce;$("#jt1").value=JD.ts;$("#jt2").value=JD.te}
+$("#jds").onclick=async()=>{if(role!=="admin")return;const i=$("#jdi"),v=["#jc1","#jc2","#jt1","#jt2"].map(x=>Math.round(+$(x).value));
+ if(v.some(x=>!(x>=1&&x<=28))||v[0]>v[1]||v[2]>v[3]){i.className="info err";i.textContent="Isi tanggal 1–28, dan tanggal 'dari' tidak boleh lebih besar dari 'sampai'.";return}
+ JD.cs=v[0];JD.ce=v[1];JD.ts=v[2];JD.te=v[3];await put("_cfg",{maxu:MAXU,cs:JD.cs,ce:JD.ce,ts:JD.ts,te:JD.te,at:new Date().toISOString()});i.className="info ok";i.textContent="Jadwal tersimpan. Berlaku di semua HP setelah sinkron.";remind()};
+$("#jics").onclick=()=>{const t=new Date(),pad=n=>String(n).padStart(2,"0"),ev=(id,tt,day)=>{let dt=new Date(t.getFullYear(),t.getMonth(),day);if(dt<new Date(t.getFullYear(),t.getMonth(),t.getDate()))dt=new Date(t.getFullYear(),t.getMonth()+1,day);
+  return["BEGIN:VEVENT","UID:"+id+"@tirto04","DTSTAMP:"+t.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART:"+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+"T080000","DURATION:PT30M","RRULE:FREQ=MONTHLY;BYMONTHDAY="+day,"SUMMARY:"+tt,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+tt,"TRIGGER:PT0S","END:VALARM","END:VEVENT"].join("\r\n")};
+ const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Tirto04//ID","CALSCALE:GREGORIAN",ev("catat","Tirto 04: saatnya catat meter",JD.cs),ev("tagih","Tirto 04: saatnya menagih",JD.ts),"END:VCALENDAR"].join("\r\n");
+ dlFile(new File([ics],"pengingat-tirto04.ics",{type:"text/calendar"}));$("#jdi").className="info ok";$("#jdi").textContent="Buka file yang terunduh, lalu pilih Simpan/Tambahkan ke Kalender. Pengingat berulang tiap bulan jam 08.00."};
 async function loadExtra(){await loadMaxu();let c=await get("_cust");if(!c){const e=await get("_extra");c={ren:{},del:[],ext:e||[]}}CU=c;c.tar=c.tar||{};c.base=c.base||{};
  N.length=0;N0.forEach(x=>N.push(x));c.ext.forEach(x=>N.push(x));Object.keys(c.ren).forEach(k=>{if(N[k-1]!==undefined)N[k-1]=c.ren[k]});DEL=new Set(c.del);
  rebuild();afilter();renderCust()}
