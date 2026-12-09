@@ -1,0 +1,52 @@
+name: Thumbnail Cek Tagihan (cuaca live)
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # tiap 10 menit (GitHub kadang telat beberapa menit)
+  push:
+    branches: [main]
+    paths:
+      - cek.html
+      - .github/thumbnail_cek.py
+      - .github/workflows/thumbnail-cek.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: thumbnail-cek
+  cancel-in-progress: true
+
+jobs:
+  thumbnail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Chrome sudah terpasang di runner, jadi tidak perlu unduh browser (jalan ~20 detik)
+      - name: Pasang Playwright
+        run: pip install playwright==1.63.0
+
+      - name: Foto halaman cek.html dengan cuaca live
+        run: |
+          mkdir -p /tmp/pub
+          OUT=/tmp/pub/cek-og.jpg CHROMIUM="$(which google-chrome)" python .github/thumbnail_cek.py
+
+      # Gambar disimpan di branch terpisah "thumbnail" (1 commit, ditimpa) supaya
+      # riwayat branch main tidak penuh dan GitHub Pages tidak dibangun ulang tiap 10 menit.
+      - name: Terbitkan ke branch thumbnail
+        run: |
+          [ -f /tmp/pub/cek-og.jpg ] || { echo "Tidak ada gambar baru"; exit 0; }
+          cd /tmp/pub
+          git init -q -b thumbnail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cek-og.jpg
+          git commit -q -m "Thumbnail cek $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" thumbnail
