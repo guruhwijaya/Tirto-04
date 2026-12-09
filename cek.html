@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
+<!--og:start--><meta property="og:type" content="website"><meta property="og:url" content="https://guruhwijaya.github.io/Tirto-04/cek.html"><meta property="og:site_name" content="Tirto Utomo Junrejo 04"><meta property="og:title" content="Cek Tagihan Hippam · Tirto 04"><meta property="og:description" content="Cek tagihan air bersih Tirto Utomo RW 04 Junrejo. Cari nama atau nomor, lalu pilih bulan dan tahun."><meta property="og:image" content="https://raw.githubusercontent.com/guruhwijaya/Tirto-04/thumbnail/cek-og.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://raw.githubusercontent.com/guruhwijaya/Tirto-04/thumbnail/cek-og.jpg"><!--og:end-->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cek Tagihan · Tirto 04</title>
 <meta name="description" content="Cek tagihan air bersih Tirto Utomo RW 04 Junrejo. Cari nama atau nomor, lalu pilih bulan dan tahun.">
@@ -471,14 +472,6 @@ function buildTerrain(){
   mtn(a,[[.34,.96],[.42,.7],[.5,.52],[.56,.4],[.6,.26],[.64,.17],[.67,.23],[.7,.26],[.74,.3],[.76,.24],[.8,.3],[.86,.42],[.95,.56],[1.05,.7],[1.05,.96]],40,W,HM,Q,.3);
   mtn(a,[[-.05,.96],[.08,.66],[.17,.52],[.22,.36],[.28,.2],[.31,.3],[.34,.27],[.38,.4],[.44,.6],[.52,.8],[.6,.96]],7,W,HM,Q,.06);
   let g=a.createLinearGradient(0,HM*.78,0,HM*.93);g.addColorStop(0,rgb(fc,0));g.addColorStop(1,rgb(shd2(fc,.8),.85));a.fillStyle=g;a.fillRect(0,HM*.78,W,HM*.2);
-  [[.2,.34],[.8,.3]].forEach(q=>{a.fillStyle=rgb([74,126,70]);a.beginPath();a.ellipse(q[0]*W,HM*.935,q[1]*W*.5,HM*.014,0,0,7);a.fill()});
-  for(let i=0;i<70;i++){const u=R(i+300),x=R(i+400)<.5?.04+u*.32:.56+u*.4;pine(a,x*W,HM*(.9+R(i+600)*.05),12+R(i+500)*12,shd2(fc,.8+R(i)*.4))}
-  const land=(PT,y0)=>{b.save();blob(b,PT,W,H);const g=b.createLinearGradient(0,H*y0,0,H);g.addColorStop(0,rgb([98,148,70]));g.addColorStop(1,rgb([46,92,54]));b.fillStyle=g;b.fill();b.clip();
-    b.strokeStyle="rgba(24,60,30,.7)";b.lineWidth=1;b.beginPath();for(let i=0;i<260;i++){const x=R(i+900)*W,y=H*y0+R(i+950)*H*(1-y0);b.moveTo(x,y);b.lineTo(x+1.5,y-4-R(i)*5)}b.stroke();b.restore();blob(b,PT,W,H);b.strokeStyle=INK;b.lineWidth=1.6;b.stroke()};
-  land([[-.1,.7],[.1,.68],[.25,.72],[.36,.77],[.44,.8],[.35,.83],[.22,.86],[.14,.9],[.24,.94],[.3,1],[.3,1.1],[-.1,1.1]],.68);
-  land([[1.1,.73],[.9,.75],[.76,.78],[.66,.81],[.6,.84],[.7,.87],[.82,.9],[.72,.95],[.64,1],[.64,1.1],[1.1,1.1]],.73);
-  [[.1,.9,24],[.2,.935,16],[.83,.88,26],[.93,.91,20],[.7,.855,14]].forEach(r=>{const x=r[0]*W,y=r[1]*H,rr=r[2];b.beginPath();b.ellipse(x,y,rr,rr*.62,0,0,7);const g=b.createLinearGradient(x-rr,0,x+rr,0);g.addColorStop(0,rgb([100,102,122]));g.addColorStop(1,rgb([190,190,205]));b.fillStyle=g;b.fill();b.strokeStyle=INK;b.lineWidth=1.3;b.stroke()});
-  [[.27,.83,.07],[.72,.82,.15],[.15,.79,.33],[.83,.78,.27],[.93,.83,.19]].forEach(p=>pine(b,p[0]*W,p[1]*H,p[2]*H,[34,92,60]));
   ART={A,B,M,P};TKEY="";if(rm)draw(3);
 }
 /* ---- jam & posisi matahari/bulan (sunrise/sunset dari API, atau default Batu) ---- */
