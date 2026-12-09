@@ -319,7 +319,7 @@ async function sync(full){if(busy){again=true;return}if(qBlk()){st("","off");fbR
    await rpush(k,v);if(v!==o)fbAdd(k,1);
    if(JSON.stringify(await get(k))===JSON.stringify(o)){await lput(k,v);mark(k,false)}}catch(e){nt(e);bad++;ERR[k]=String(e.message||e);lastErr=k+": "+(e.message||e)}}
   const lp=ls.g("lastpull2",""),rows=(await gs("pull",{since:lp})).rows,loc=await lall(),dirty=new Set(jl("dirty"));let ch=false,mx=0;
-  for(const r of rows){mx=Math.max(mx,+new Date(r.updated_at)||0);if(dirty.has(r.key))continue;if(JSON.stringify(loc.get(r.key))!==JSON.stringify(r.data)){await lput(r.key,r.data);ch=true}}
+  for(const r of rows){mx=Math.max(mx,+new Date(r.updated_at)||0);if(dirty.has(r.key)||String(r.key).startsWith("_cekv_"))continue;if(JSON.stringify(loc.get(r.key))!==JSON.stringify(r.data)){await lput(r.key,r.data);ch=true}}
   if(mx)ls.s("lastpull2",new Date(mx-600000).toISOString());
   const af=Date.now()-(+ls.g("lastfull","0"))>=300000;
   if(full||!lp||af){const ks=new Set((await gs("keys")).keys),d2=new Set(jl("dirty"));

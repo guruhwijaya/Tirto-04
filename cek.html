@@ -72,6 +72,25 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 .cp{text-align:center;font-size:12px;letter-spacing:.5px;color:#fff;margin:18px 0 0;opacity:.85;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 @media(prefers-reduced-motion:reduce){.sp{animation:none}}
 @media(max-width:360px){.kht b{font-size:14px}.kr{grid-template-columns:120px 12px 1fr}.wl b{font-size:38px}}
+.rkt{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.cvo{position:fixed;inset:0;z-index:70;background:rgba(3,10,30,.8);display:flex;align-items:center;justify-content:center;padding:20px}
+.cvm{width:100%;max-width:360px;background:#fff;color:#0b1f3a;border-radius:18px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.cvm h3{margin:0 0 6px;font-size:19px}.cvm p{margin:0 0 10px;font-size:14px;color:#32476a}.cvm .cvx{color:#a31616;min-height:18px;margin:6px 0}
+.cvm input{width:100%;box-sizing:border-box;margin:0 0 8px;padding:12px;border:1px solid #7a9fcf;border-radius:10px;font-size:20px;letter-spacing:6px;text-align:center}
+.cvr{display:flex;gap:8px}.cvr button{flex:1;padding:12px;border-radius:10px;border:1px solid #0a2a66;background:#fff;color:#0a2a66;font:inherit;font-weight:700}.cvr button.p{background:#0a2a66;color:#fff}
+.cvp{position:fixed;inset:0;z-index:60;background:#071535;color:#e8f0ff;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px 48px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.cvt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.cvt h2{margin:0;font-size:22px}
+.cvx2{flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:2px solid #3a63c9;background:#0d2a78;color:#fff;font-size:20px}
+.cvs{font-size:18px;font-weight:700;margin:8px 0}.cvn{color:#8fa8d8;font-size:14px;margin:0 0 14px}.cvg{font-size:18px;margin:16px 0 10px}
+.cvc{border:2px solid #1c3a86;border-radius:18px;background:#0a1d54;padding:14px;margin:0 0 12px}.cvc.ow{border-color:#ffd60a;background:#2a2308}
+.cvc p{margin:6px 0 0;color:#b8cdf0;font-size:14.5px;overflow-wrap:anywhere}.cvc a{color:#ffd60a;font-weight:700}
+.cvh{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.cvh b{font-size:16.5px}.cvb{background:#ffd60a;color:#1a1400;font-weight:800;border-radius:99px;padding:3px 10px;font-size:13px}
+.cvd{color:#ffd60a;font-weight:700}.cvd.off{color:#8fa8d8}
+.cvq{display:inline-block;margin:8px 0 0;background:#12307f;border-radius:99px;padding:5px 12px;font-weight:600;font-size:14px}
+.cvc p.cvf{color:#8fa8d8;font-size:13px;margin-top:8px}
+.cvdl{margin-top:10px;background:transparent;color:#ff9b9b;border:1px solid #6b2a35;border-radius:99px;padding:7px 14px;font:inherit;font-size:13px}
+.cvk{margin:0 0 10px}.cvk>summary{cursor:pointer;padding:12px 14px;background:#0d2468;border-radius:12px;font-weight:700;margin-bottom:10px}
+.cvmore{display:block;width:100%;margin:14px 0 0;padding:12px;border-radius:12px;border:1px solid #3a63c9;background:#0d2a78;color:#fff;font:inherit;font-weight:700}
 </style></head><body><canvas id="bg" aria-hidden="true"></canvas>
 <div class="wrap">
 <header class="hero" aria-label="Cuaca hari ini di Junrejo, Batu">
@@ -122,6 +141,7 @@ const cache=new Map();
 /* --- catatan kunjungan anonim (tanpa perangkat/lokasi) --- */
 const TRK=new Set();
 function track(type,x){
+  try{cvNote(type,x)}catch(e){}
   if(!VISIT_LOG)return;
   try{const k=type+JSON.stringify(x||{});if(TRK.has(k))return;TRK.add(k);
     fetch(GS,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:TOKEN,action:"visit",type,data:x||{}})}).catch(()=>{})}catch(e){}
@@ -590,5 +610,129 @@ return{target,init,once,draw,rs,step,phase,heat:()=>SC.tgt?SC.tgt.heat:0};
 WX.loading=true;applyWx();Scene.init();
 $("#wg").addEventListener("click",()=>{GPS?homeLoc():useGps(false)});
 if(ls.g("cek_gps")==="1"&&navigator.geolocation){gpsBtn("📍 Mencari lokasi...");useGps(true)}else loadWx();setInterval(loadWx,6e5);setInterval(applyWx,6e4);
+/* ===== Riwayat pengunjung (khusus pemilik): ketuk "CEK TAGIHAN" 3x, lalu PIN 6 digit =====
+   Catatan tiap HP dienkripsi di HP pengunjung memakai kunci publik; hanya bisa dibuka dengan PIN pemilik.
+   Lokasi hanya ikut tercatat bila pengunjung sudah mengizinkan lokasi lewat tombol "Pakai lokasi HP". */
+const CVP="_cekv_",CVC="_cekv_cfg",CVIT=250000,TE=new TextEncoder(),TD=new TextDecoder();
+const u8=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const b64=a=>{a=new Uint8Array(a);let s="";for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
+const cvEsc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const dayK=d=>new Date(d).toLocaleDateString("sv-SE",{timeZone:"Asia/Jakarta"});
+const dtK=d=>new Date(d).toLocaleString("sv-SE",{timeZone:"Asia/Jakarta"}).slice(0,16);
+const RSA={name:"RSA-OAEP",hash:"SHA-256"};
+let CVS=null,CVT=0,CVQ=0;
+async function gcall(a,p){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),25000);let x;
+  try{const r=await fetch(GS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:TOKEN,action:a},p||{})),signal:ac.signal});x=await r.text()}
+  catch(e){throw new Error("Tidak bisa terhubung")}finally{clearTimeout(to)}
+  let j=null;try{j=JSON.parse(x)}catch(e){}
+  if(!j||!j.ok)throw new Error((j&&j.error)||"Respons tidak valid");return j}
+/* --- enkripsi --- */
+async function cvKey(pin,salt,it,use){const m=await crypto.subtle.importKey("raw",TE.encode(pin),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:it},m,{name:"AES-GCM",length:256},false,[use])}
+async function cvSetup(pin){const kp=await crypto.subtle.generateKey({name:"RSA-OAEP",modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},true,["encrypt","decrypt"]);
+  const pub=await crypto.subtle.exportKey("spki",kp.publicKey),pr=await crypto.subtle.exportKey("pkcs8",kp.privateKey),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const w=await crypto.subtle.encrypt({name:"AES-GCM",iv},await cvKey(pin,salt,CVIT,"encrypt"),pr);
+  const cfg={v:1,pub:b64(pub),salt:b64(salt),iv:b64(iv),w:b64(w),it:CVIT};
+  await gcall("put",{key:CVC,data:cfg});ls.s("cekv_pub",JSON.stringify({t:Date.now(),v:cfg.pub}));return cfg}
+async function cvUnlock(pin,cfg){const pr=await crypto.subtle.decrypt({name:"AES-GCM",iv:u8(cfg.iv)},await cvKey(pin,u8(cfg.salt),cfg.it||CVIT,"decrypt"),u8(cfg.w));return crypto.subtle.importKey("pkcs8",pr,RSA,false,["decrypt"])}
+async function cvEnc(pub,o){const ak=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt"]),iv=crypto.getRandomValues(new Uint8Array(12));
+  const c=await crypto.subtle.encrypt({name:"AES-GCM",iv},ak,TE.encode(JSON.stringify(o))),k=await crypto.subtle.encrypt({name:"RSA-OAEP"},pub,await crypto.subtle.exportKey("raw",ak));
+  return{v:1,k:b64(k),i:b64(iv),c:b64(c)}}
+async function cvDec(priv,e){const raw=await crypto.subtle.decrypt({name:"RSA-OAEP"},priv,u8(e.k)),ak=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+  return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:u8(e.i)},ak,u8(e.c))))}
+async function cvPub(){if(!window.crypto||!crypto.subtle)return null;let c=null;try{c=JSON.parse(ls.g("cekv_pub")||"null")}catch(e){}
+  let v;if(c&&Date.now()-c.t<(c.v?432e5:6e5))v=c.v;
+  else{try{const r=await gcall("get",{key:CVC});v=r.row&&r.row.data&&r.row.data.pub||""}catch(e){return null}ls.s("cekv_pub",JSON.stringify({t:Date.now(),v}))}
+  return v?crypto.subtle.importKey("spki",u8(v),RSA,false,["encrypt"]):null}
+/* --- data perangkat --- */
+function cvGpu(){try{const c=document.createElement("canvas"),g=c.getContext("webgl")||c.getContext("experimental-webgl");if(!g)return"";const e=g.getExtension("WEBGL_debug_renderer_info");let r=String(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER));
+  const m=r.match(/^ANGLE \((.*)\)$/);if(m){const p=m[1].split(",").map(x=>x.trim());r=p[1]||p[0]}
+  return r.replace(/\s*(Direct3D\d*|OpenGL|vs_\d_\d|ps_\d_\d).*$/i,"").replace(/\s*\(0x[0-9a-f]+\)/ig,"").replace(/\((R|TM)\)/g,"").replace(/\s{2,}/g," ").trim().slice(0,60)}catch(e){return""}}
+async function cvDev(){let h={};try{const u=navigator.userAgentData;if(u&&u.getHighEntropyValues)h=await u.getHighEntropyValues(["model","platformVersion","architecture","bitness"])}catch(e){}
+  const ua=navigator.userAgent||"",mob=/Android|iPhone|iPad/.test(ua);let b="Browser",bv="";
+  for(const[re,n]of[[/SamsungBrowser\/(\d+)/,"Samsung Internet"],[/EdgA?\/(\d+)/,"Edge"],[/OPR\/(\d+)/,"Opera"],[/(?:Firefox|FxiOS)\/(\d+)/,"Firefox"],[/CriOS\/(\d+)/,"Chrome"],[/Chrome\/(\d+)/,"Chrome"],[/Version\/(\d+).*Safari/,"Safari"]]){const m=ua.match(re);if(m){b=n;bv=m[1];break}}
+  if(navigator.brave)b="Brave";
+  const pv=String(h.platformVersion||"").split(".")[0];let os="";
+  if(/Android/.test(ua))os="Android "+(pv||(ua.match(/Android (\d+)/)||[])[1]||"");
+  else if(/iPhone|iPad/.test(ua))os="iOS"+((ua.match(/OS (\d+)/)||[])[1]?" "+ua.match(/OS (\d+)/)[1]:"");
+  else if(/Windows/.test(ua))os=pv?(+pv>=13?"Windows 11":"Windows 10"):"Windows";
+  else if(/CrOS/.test(ua))os="ChromeOS";else if(/Mac/.test(ua))os="macOS";else if(/Linux/.test(ua))os="Linux";
+  const m=h.model||(/iPhone/.test(ua)?"iPhone":/iPad/.test(ua)?"iPad":/Android/.test(ua)?"HP Android":/Windows/.test(ua)?"PC Windows":/Mac/.test(ua)?"Mac":/Linux|CrOS/.test(ua)?"PC Linux":"Perangkat");
+  const cn=navigator.connection||{},tz=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){return""}})();
+  return{m,b,bv,os:os.trim(),sc:screen.width+"x"+screen.height+" ("+(Math.round((devicePixelRatio||1)*100)/100)+"x)",mem:navigator.deviceMemory||0,cpu:navigator.hardwareConcurrency||0,mob,
+    arch:!mob?(h.architecture==="x86"?(h.bitness==="64"?"x86-64":"x86"):h.architecture==="arm"?"ARM":""):"",gpu:cvGpu(),
+    nt:({cellular:"Data seluler",wifi:"Wi-Fi",ethernet:"Ethernet",bluetooth:"Bluetooth",wimax:"WiMAX"})[cn.type]||"",ne:cn.effectiveType||"",nd:cn.downlink||0,nr:cn.rtt||0,tz,lg:navigator.language||""}}
+async function cvIp(){let c=null;try{c=JSON.parse(ls.g("cekv_ip")||"null")}catch(e){}
+  if(c&&Date.now()-c.t<18e5)return c.v;let v=null;
+  try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),5000);const r=await fetch("https://ipwho.is/?fields=success,city,connection",{signal:ac.signal});clearTimeout(to);const j=await r.json();
+    if(j&&j.success!==false)v={p:(j.connection&&(j.connection.isp||j.connection.org))||"",c:j.city||""}}catch(e){}
+  ls.s("cekv_ip",JSON.stringify({t:v?Date.now():Date.now()-15e5,v}));return v}
+async function cvLoc(){try{if(!navigator.permissions||!navigator.geolocation)return null;const p=await navigator.permissions.query({name:"geolocation"});if(p.state!=="granted")return null;
+  return await new Promise(r=>navigator.geolocation.getCurrentPosition(x=>r({la:+x.coords.latitude.toFixed(5),lo:+x.coords.longitude.toFixed(5),ac:Math.round(x.coords.accuracy)}),()=>r(null),{enableHighAccuracy:false,timeout:8000,maximumAge:6e5}))}catch(e){return null}}
+function cvRef(){try{if(!document.referrer)return"";const h=new URL(document.referrer).hostname.replace(/^www\./,"");return h===location.hostname?"":h}catch(e){return""}}
+/* --- catat kunjungan sendiri --- */
+function cvSt(){let s=null;try{s=JSON.parse(ls.g("cekv_s")||"null")}catch(e){}
+  if(!s||!Array.isArray(s.d))s={f:"",l:"",n:0,d:[],ck:[]};
+  let id=ls.g("devid");if(!id){id=Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);ls.s("devid",id)}s.id=id;return s}
+async function cvFlush(){try{CVT=Date.now();const pub=await cvPub();if(!pub)return;const s=CVS||(CVS=cvSt());
+  const[dv,ip,lc]=await Promise.all([cvDev(),cvIp(),cvLoc()]);
+  const rec=Object.assign({},s,{o:ls.g("cekv_own")==="1"?1:0,dv,ip,lc,rf:cvRef()});
+  await gcall("put",{key:CVP+s.id,data:await cvEnc(pub,rec)})}catch(e){}}
+async function cvStart(){try{const s=CVS=cvSt(),now=new Date().toISOString(),last=s.l?Date.parse(s.l):0;if(!s.f)s.f=now;
+  if(!last||Date.now()-last>18e5){s.n++;const k=dayK(now);if(!s.d.includes(k))s.d=s.d.concat(k).slice(-90)}
+  else if(Date.now()-last<9e4)return;
+  s.l=now;ls.s("cekv_s",JSON.stringify(s));await cvFlush()}catch(e){}}
+function cvNote(type,x){try{if(type==="open")return void cvStart();
+  if(type==="cek"&&x){const s=CVS||(CVS=cvSt());s.ck=(s.ck||[]).filter(e=>!(e.n===x.no&&e.m===x.m&&e.y===x.y)).concat({n:x.no,m:x.m,y:x.y,t:new Date().toISOString()}).slice(-6);ls.s("cekv_s",JSON.stringify(s));
+    clearTimeout(CVQ);CVQ=setTimeout(cvFlush,Math.max(8e3,12e4-(Date.now()-CVT)))}}catch(e){}}
+/* --- tampilan pemilik --- */
+function cvAsk(title,note,n){return new Promise(res=>{const o=document.createElement("div");o.className="cvo";
+  o.innerHTML='<div class="cvm"><h3>'+title+'</h3><p>'+note+'</p>'+Array.from({length:n},(_,i)=>'<input type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="'+(i?"Ulangi PIN":"PIN 6 digit")+'">').join("")+'<p class="cvx"></p><div class="cvr"><button type="button" data-x="0">Batal</button><button type="button" data-x="1" class="p">OK</button></div></div>';
+  const I=[...o.querySelectorAll("input")],M=o.querySelector(".cvx"),done=v=>{o.remove();res(v)};
+  const ok=()=>{const v=I.map(i=>i.value.trim());if(v.some(x=>!/^\d{6}$/.test(x)))return void(M.textContent="PIN harus 6 angka.");if(n>1&&v[0]!==v[1])return void(M.textContent="Kedua PIN tidak sama.");done(v[0])};
+  o.addEventListener("click",e=>{const b=e.target.closest("button");if(b)b.dataset.x==="1"?ok():done(null);else if(e.target===o)done(null)});
+  o.addEventListener("keydown",e=>{if(e.key==="Enter")ok()});document.body.appendChild(o);I[0].focus()})}
+async function cvEntry(){if(!window.crypto||!crypto.subtle)return void alert("Browser ini tidak mendukung fitur ini.");
+  const until=+ls.g("cekv_until")||0;if(Date.now()<until)return void alert("Terlalu banyak salah. Coba lagi beberapa menit lagi.");
+  let cfg=null;try{const r=await gcall("get",{key:CVC});cfg=r.row&&r.row.data&&r.row.data.salt?r.row.data:null}catch(e){return void alert("Tidak bisa terhubung ke server.")}
+  if(!cfg){const p=await cvAsk("Buat PIN pemilik","Belum ada PIN. Buat PIN 6 angka untuk membuka riwayat pengunjung. Jangan sampai lupa: tanpa PIN, riwayat tidak bisa dibuka.",2);if(!p)return;
+    try{cfg=await cvSetup(p)}catch(e){return void alert("Gagal menyimpan PIN: "+e.message)}
+    ls.s("cekv_own","1");cvFlush();return void cvPanel(await cvUnlock(p,cfg))}
+  let priv=null,msg="";
+  for(;;){const p=await cvAsk("Riwayat pengunjung",msg||"Masukkan PIN 6 angka.",1);if(!p)return;
+    try{priv=await cvUnlock(p,cfg);break}catch(e){const n=(+ls.g("cekv_bad")||0)+1;ls.s("cekv_bad",String(n));
+      if(n>=5){ls.s("cekv_bad","0");ls.s("cekv_until",String(Date.now()+3e5));return void alert("PIN salah 5 kali. Dikunci 5 menit.")}msg="PIN salah ("+n+"/5)."}}
+  ls.s("cekv_bad","0");if(ls.g("cekv_own")!=="1"){ls.s("cekv_own","1");cvFlush()}cvPanel(priv)}
+const CVM={"2201117TY":"Redmi Note 11"};
+const cvAgo=k=>{const t=dayK(Date.now()),n=Math.round((Date.parse(t)-Date.parse(k))/864e5);return n<=0?"hari ini":n===1?"kemarin":n+" hari lalu"};
+function cvCard(r,now){const d=r.dv||{},ip=r.ip||{},k=dayK(r.l),today=k===dayK(now);
+  const l1=[d.os,d.sc?"layar "+d.sc:"",d.mem?"RAM ≥"+d.mem+" GB":"",d.cpu?d.cpu+(d.mob?" core":" thread"):"",d.arch].filter(Boolean).join(" · ");
+  const l3=[d.nt,d.ne?"kelas "+String(d.ne).toUpperCase():"",d.nd?"±"+d.nd+" Mbps":"",d.nr?d.nr+" ms":"",ip.p?"Provider: "+ip.p:"",ip.c,d.tz,d.lg].filter(Boolean).join(" · ");
+  const ck=(r.ck||[]).slice().reverse().slice(0,3).map(e=>cvEsc((N[e.n-1]||"No "+e.n)+" ("+(B[e.m]||"?").slice(0,3)+" "+e.y+")")).join(", ");
+  return '<div class="cvc'+(r.o?" ow":"")+'"><div class="cvh">'+(r.o?'<span class="cvb">👑 OWNER</span>':"")+'<b>'+cvEsc((CVM[d.m]?CVM[d.m]+" ("+d.m+")":d.m||"Perangkat")+" · "+(d.b||"Browser")+(d.bv?" "+d.bv:""))+'</b><span class="cvd'+(today?"":" off")+'">• '+cvAgo(k)+'</span></div>'
+   +'<div class="cvq">📲 '+cvEsc(r.rf||"Langsung / tidak diketahui")+'</div>'
+   +(l1?'<p>'+cvEsc(l1)+'</p>':"")+(d.gpu?'<p>GPU: '+cvEsc(d.gpu)+'</p>':"")+(l3?'<p>Jaringan: '+cvEsc(l3)+'</p>':"")
+   +(r.lc?'<p>📍 ±'+r.lc.ac+' m · <a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+Number(r.lc.la)+','+Number(r.lc.lo)+'">Lihat di peta</a></p>':'<p>📍 Lokasi tidak dibagikan</p>')
+   +(ck?'<p>Dicek: '+ck+'</p>':"")
+   +'<p class="cvf">Pertama '+dtK(r.f)+' · Terakhir '+dtK(r.l)+' · '+((r.d||[]).length||1)+' hari berkunjung · ID '+cvEsc(String(r.id).slice(0,6))+'</p>'
+   +'<button type="button" class="cvdl" data-del="'+cvEsc(r.id)+'">Hapus catatan</button></div>'}
+async function cvPanel(priv,all){const o=document.createElement("div");o.className="cvp";document.body.appendChild(o);document.documentElement.style.overflow="hidden";
+  const close=()=>{o.remove();document.documentElement.style.overflow=""};
+  const head='<div class="cvt"><h2>Riwayat pengunjung</h2><button type="button" class="cvx2" aria-label="Tutup">✕</button></div>';
+  o.innerHTML=head+'<p class="cvn">Memuat...</p>';o.querySelector(".cvx2").onclick=close;
+  let rows;try{rows=(await gcall("pull",{since:all?"":new Date(Date.now()-60*864e5).toISOString()})).rows||[]}catch(e){o.innerHTML=head+'<p class="cvn">Gagal memuat: '+cvEsc(e.message)+'</p>';o.querySelector(".cvx2").onclick=close;return}
+  const R=[];for(const w of rows){if(!String(w.key).startsWith(CVP)||w.key===CVC||!w.data||!w.data.c)continue;try{const r=await cvDec(priv,w.data);r.id=r.id||w.key.slice(CVP.length);R.push(r)}catch(e){}}
+  R.sort((a,b)=>String(b.l).localeCompare(String(a.l)));const now=Date.now(),td=dayK(now);
+  const span=R.length?Math.round((Date.parse(td)-Date.parse(dayK(R.reduce((m,r)=>r.f&&r.f<m?r.f:m,R[0].f||new Date().toISOString()))))/864e5)+1:0;
+  const T=R.filter(r=>dayK(r.l)===td),G={};R.filter(r=>dayK(r.l)!==td).forEach(r=>(G[dayK(r.l)]=G[dayK(r.l)]||[]).push(r));
+  let h=head+'<p class="cvs">'+R.length+' perangkat tercatat · '+span+' hari · 👑 '+R.filter(r=>r.o).length+' owner</p><p class="cvn">Nama CPU &amp; motherboard tidak bisa dibaca browser; yang tersedia: jumlah core/thread, RAM (maks. terbaca 8 GB), dan GPU. Hari sebelumnya diringkas per tanggal kunjungan terakhir; ketuk tanggal untuk melihat perangkat.</p>'
+   +'<h3 class="cvg">Hari ini · '+T.length+' pengunjung</h3>'+T.map(r=>cvCard(r,now)).join("")
+   +Object.keys(G).sort().reverse().map(k=>'<details class="cvk"><summary>'+(cvAgo(k)==="kemarin"?"Kemarin":k)+' · '+G[k].length+' pengunjung</summary>'+G[k].map(r=>cvCard(r,now)).join("")+'</details>').join("")
+   +(all?"":'<button type="button" class="cvmore">Muat riwayat lebih lama</button>');
+  o.innerHTML=h;o.querySelector(".cvx2").onclick=close;
+  o.addEventListener("click",async e=>{const m=e.target.closest(".cvmore");if(m){close();return void cvPanel(priv,true)}
+    const b=e.target.closest("[data-del]");if(b&&confirm("Hapus catatan perangkat ini?")){try{await gcall("del",{key:CVP+b.dataset.del});b.closest(".cvc").remove()}catch(x){alert("Gagal menghapus: "+x.message)}}});
+  o.scrollTop=0}
+(function(){const t=document.querySelector(".rkt");if(!t)return;let n=0,tm=0;t.addEventListener("click",()=>{n++;clearTimeout(tm);tm=setTimeout(()=>{n=0},1200);if(n>=3){n=0;cvEntry()}})})();
+
 boot();
 </script></body></html>
