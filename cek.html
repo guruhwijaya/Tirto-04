@@ -91,10 +91,12 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 <script>
 "use strict";
 /* ===== Pengaturan =====
-   Halaman ini HANYA membaca data (aksi "get") dari Apps Script yang sama dengan portal Tirto-04.
+   Halaman ini membaca data (aksi "get") dari Apps Script yang sama dengan portal Tirto-04, dan mengirim catatan kunjungan
+   anonim (aksi "visit": hanya jenis kejadian, nomor konsumen & bulan yang dicek; tanpa data perangkat/lokasi) untuk riwayat di panel admin.
+   VISIT_LOG=false untuk mematikan. Selama backend belum menangani aksi "visit", pengiriman ini tidak berefek apa pun.
    REQUIRE_LOCK=true: tagihan baru tampil setelah admin menekan "Kunci bulan" di portal (data sudah dicek).
    Ubah ke false bila ingin tagihan langsung tampil begitu petugas selesai mencatat. */
-const GS="https://script.google.com/macros/s/AKfycbw7xpg9NAEQUiEplDhlrLI3l7KyjaNfikSaZYXVUGszELS0KNPlNOo_XRJD8_2n6JX2/exec",TOKEN="Tirto-04",REQUIRE_LOCK=true;
+const GS="https://script.google.com/macros/s/AKfycbw7xpg9NAEQUiEplDhlrLI3l7KyjaNfikSaZYXVUGszELS0KNPlNOo_XRJD8_2n6JX2/exec",TOKEN="Tirto-04",REQUIRE_LOCK=true,VISIT_LOG=true;
 const MIN_YEAR=2026,BEBAN=5000,MAXRES=8;
 const N0="P. LESTARI|SUBENU|INDOMARET|WANDI|MULIYADI|ENDANG ARIF|NONO|ALFAMART|MARKUS - A|BAMBANG RT.01|SOLIKIN - A|AYAM HISANA|KOMSIN - A|KOMSIN - B|NANANG|DARNO|DANI|RIADI|KISMANU|RIADI - KANDANG|TAMINI|CAHADI|SOLIKIN - B|NOTO|WIDODO|HENI|UMAR|JOKO RT.01|JUMANTO - A|PRIYO|SISWONO|AGUS SYAFA'AT|BUDI SANTOSA|PAINO|SUTRIS|KISWANTO|TEDY|WINARTO|SRIATUN|EFI|SALEH|MAHFUD|NURHADI|JUMANTO - B|SUNARDI|BUDI SUNGKONO|YUNI|GIMIN|KARSONO - ATIK|WOWON|NURUL - DURO|KAMIL|ANDIN|FANDI - A|FANDI - B|IRA|RIPA'I|ELLY|TAMSIR|SUWOTO|SANTOSA - A|SANTOSA - B|RIYANTO|DEDIK EFENDI|EDY SUNARKO|BAMBANG RT.02|SITI CHOLIMAH|BU UMI|DASERI|P. TANTO|EDY WAWONO|SUDIONO|ATIM|SAMIDI|TRISNI|P. KASTAWI|TARMAN|RIMUN|MATROWI|SUPARNO|RUSDIONO|JUMA'AT|KASTIN|SIONO|YANTO BAYAN|SULIK - SUMIAH|SUPENO|BU UMI - B|BUDI RT.02|SUCIMAENI|JUNEDI|SODIKIN|WAJIB|MISELAN|BUAMIN|SUYATI|B. CHANDRA|B. NETTI|SUGIANTO|SUJINAH|HASTO|DASAM|JOKO RT.02|DIAN EFENDI|ARI WIBOWO|KUNAWI|MARWAN - A|MARWAN - B|ROMULLA - A|ROMULLA - B|ROMULLA - C|TASERI|JIONO|INDRA|HARIS|TRISUNU|ERWAN - RIGA|ERA SUTANTI|PURWANTO|EFAN EFENDI|JUMA'IN|DIDIK|WARSITI|BAMBANG - AYUB|WAHYUNI|DAYAT|WARIS|DARIYONO|TARAM|JARIYANTO|MARKUS - B|TAMAN|JUMAHIYAH|NAJAT|HARUN|AGUS PEPPY|SYAMSUL ARIFIN|EDWIN|SUCIPTO|RONI - A|RONI - B|AMIN|ROKIM|BAWON|SARI|KARIM|SUMARDI|DASAM|TARMUN|MISRI|KASERI|JAIKAN|KARDI|TAMENUN|SULIADI|JUMANI|NARKO|NARTO|WARDI|WARSIDI|KASTANU|SUMAYAH|SARUJI|MARLIN|SUKARJO|NANING|BUDI RT.03|DASRI|SISWO HADI|SUKOYO - A|SUKOYO - B|MISTAM|BUNAWI|ZULAIKAH|SURIYANTO|JURI|NURYANI|BASIR|SRIYUNINGSIH|YANIK|SATUNI|PABRIK PLASTIK|TASENI|FUTSAL|P. HARSONO|BAMBANG RT.03|LUDI|KREMATORIUM|SUTIKNO|PA'I|PUTRI|JIONO GRAJEN|SATRIO|DULRAHMAN|MISKAN|YASIN".split("|");
 const TR="5715515177211125222222522555522552222252225522521511571251525152222521222252222512251725522222552522122-525555222572-2252552722222525252222225222222252222252222222525522552222252225111255111111515",MN="0050050500050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000-000000000000-0000000000000000000000000000000000000000000000000000000000000000000000000000000",TV={2:250,5:500,7:750,1:1000};
@@ -106,7 +108,14 @@ const ls={g(k){try{return localStorage.getItem(k)}catch(e){return null}},s(k,v){
 let N=N0.slice(),DEL=new Set(),CU={ren:{},del:[],ext:[],tar:{},base:{}},LOCK=null,sel=0,seq=0,ready=false;
 const cache=new Map();
 
-/* --- baca data (hanya aksi get) --- */
+/* --- catatan kunjungan anonim (tanpa perangkat/lokasi) --- */
+const TRK=new Set();
+function track(type,x){
+  if(!VISIT_LOG)return;
+  try{const k=type+JSON.stringify(x||{});if(TRK.has(k))return;TRK.add(k);
+    fetch(GS,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:TOKEN,action:"visit",type,data:x||{}})}).catch(()=>{})}catch(e){}
+}
+/* --- baca data (aksi get) --- */
 async function gget(key){
   const hit=cache.get(key);if(hit&&Date.now()-hit.t<6e4)return hit.v;
   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
@@ -187,7 +196,7 @@ function loading(){const o=$("#out");o.classList.remove("hide");o.textContent=""
 async function lookup(){
   if(!sel||!ready)return;
   const me=++seq,no=sel,m=+$("#bl").value,y=+$("#th").value,pm=(m+11)%12,py=m===0?y-1:y;
-  status("");loading();
+  status("");loading();track("cek",{no,y,m});
   const bln=B[m]+" "+y,blank=(note,x)=>{render(Object.assign({no,nama:N[no-1],bln,pa:"-",a:"-",u:"-",tot:null,f:null,t:""},x||{}),note);status("")};
   try{
     if(REQUIRE_LOCK){
@@ -249,7 +258,7 @@ function startClock(){
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 }
 async function boot(){
-  startClock();
+  startClock();track("open");
   initPeriod();
   $("#q").addEventListener("input",search);
   $("#q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doCari()}});
@@ -261,8 +270,26 @@ async function boot(){
   catch(e){ready=true;status("Daftar konsumen terbaru gagal dimuat ("+(e&&e.message||"error")+"). Memakai daftar bawaan.","err")}
   const last=+ls.g("cek_last");if(last>=1&&last<=N.length&&!DEL.has(last))choose(last);
 }
-/* ===== Cuaca real-time (Open-Meteo, tanpa kunci API) ===== */
+/* ===== Cuaca real-time: BMKG (utama) + Open-Meteo (matahari terbit/terbenam & cadangan) ===== */
 const LAT=-7.89,LON=112.53;
+/* kode wilayah BMKG tingkat desa/kelurahan (adm4). Sementara Dadaprejo (terdekat yang kodenya terkonfirmasi); ganti dengan kode Desa Junrejo bila sudah diketahui */
+const BMKG_ADM4="35.79.03.1001";
+function bmkgCode(c,d){
+  d=String(d||"").toLowerCase();
+  const M={0:0,1:1,2:1,3:2,4:3,5:2,10:2,45:45,60:61,61:63,63:65,80:61,95:95,97:95};
+  if(M[c]!=null)return M[c];
+  if(/petir/.test(d))return 95;if(/lebat/.test(d))return 65;if(/hujan/.test(d))return /sedang/.test(d)?63:61;
+  if(/kabut/.test(d))return 45;if(/tebal/.test(d))return 3;if(/berawan/.test(d))return 2;return 0;
+}
+async function loadBmkg(signal){
+  const r=await fetch("https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4="+BMKG_ADM4,{signal});
+  if(!r.ok)throw new Error("bmkg");
+  const j=await r.json(),cu=j&&j.data&&j.data[0]&&j.data[0].cuaca;if(!cu)throw new Error("bmkg");
+  const all=[].concat(...cu.map(x=>Array.isArray(x)?x:[x])),now=Date.now();let best=null,bd=1e18;
+  all.forEach(e=>{const t=Date.parse(e.datetime||(e.utc_datetime&&e.utc_datetime.replace(" ","T")+"Z"));if(isNaN(t))return;const d=Math.abs(t-now);if(d<bd){bd=d;best=e}});
+  if(!best||bd>4*36e5||best.t==null)throw new Error("bmkg");
+  return best;
+}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mix=(a,b,k)=>a+(b-a)*k,mixc=(a,b,k)=>[mix(a[0],b[0],k),mix(a[1],b[1],k),mix(a[2],b[2],k)];
 const rgb=(c,a)=>"rgba("+(c[0]|0)+","+(c[1]|0)+","+(c[2]|0)+","+(a==null?1:+a.toFixed(3))+")";
@@ -292,9 +319,9 @@ function applyWx(){
   Scene.target(K,WX.wind);
   const f=x=>x==null?"-":String(Math.round(x));
   $("#wt").textContent=WX.temp==null?"--°":f(WX.temp)+"°";
-  $("#wc").textContent=WX.ok?((Scene.heat()>.5&&K.k==="clear"?"Panas terik":K.lab)+" · "+Scene.phase()):(WX.loading?"Memuat cuaca...":"Cuaca tidak tersedia");
+  $("#wc").textContent=WX.ok?((Scene.heat()>.5&&K.k==="clear"?"Panas terik":(WX.desc||K.lab))+" · "+Scene.phase()):(WX.loading?"Memuat cuaca...":"Cuaca tidak tersedia");
   const tm=WX.tm&&WX.tm.length>=16?WX.tm.slice(11,16).replace(":","."):"";
-  $("#wp").textContent="Junrejo, Batu"+(tm?" · "+tm+" WIB":"")+(WX.stale?" (data lama)":"");
+  $("#wp").textContent="Junrejo, Batu"+(tm?" · "+tm+" WIB":"")+(WX.ok&&WX.src?" · "+(WX.src==="BMKG"?"Sumber: BMKG":WX.src):"")+(WX.stale?" (data lama)":"");
   $("#ww").textContent="💨 "+(WX.ok?f(WX.wind)+" km/j":"-");
   $("#wh").textContent="💧 "+(WX.ok&&WX.hum!=null?f(WX.hum)+"%":"-");
   $("#wr").textContent="🌧 "+(WX.ok?(WX.pr||0).toFixed(1)+" mm":"-");
@@ -307,10 +334,21 @@ async function loadWx(){
   if(uji&&ID[uji]!=null){WX={ok:true,code:ID[uji],day:q.get("malam")?0:1,temp:uji==="cerah"?31:24,hum:uji==="cerah"?55:88,pr:uji==="hujan"?3:uji==="lebat"?9:uji==="petir"?12:uji==="gerimis"?.4:0,cl:uji==="cerah"?5:70,wind:uji==="petir"?32:uji==="lebat"?20:9,at:Date.now(),tm:new Date().toISOString().slice(0,11)+"12:00"};applyWx();return}
   try{
     const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
-    const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude="+LAT+"&longitude="+LON+"&current=temperature_2m,relative_humidity_2m,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m&daily=sunrise,sunset&forecast_days=1&timezone=Asia%2FJakarta",{signal:ac.signal});
-    clearTimeout(to);const j=await r.json(),c=j&&j.current;if(!c||c.weather_code==null)throw new Error("x");
-    WX={ok:true,code:c.weather_code,day:c.is_day?1:0,temp:c.temperature_2m,hum:c.relative_humidity_2m,pr:c.precipitation||0,cl:c.cloud_cover||0,wind:c.wind_speed_10m||0,at:Date.now(),tm:c.time||""};
-    const dy=j.daily;if(dy&&dy.sunrise&&dy.sunrise[0]){const mm=x=>+x.slice(11,13)*60+ +x.slice(14,16);WX.sr=mm(dy.sunrise[0]);WX.ss=mm(dy.sunset[0])}
+    const [om,bm]=await Promise.allSettled([fetch("https://api.open-meteo.com/v1/forecast?latitude="+LAT+"&longitude="+LON+"&current=temperature_2m,relative_humidity_2m,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m&daily=sunrise,sunset&forecast_days=1&timezone=Asia%2FJakarta",{signal:ac.signal}).then(r=>r.json()),loadBmkg(ac.signal)]);
+    clearTimeout(to);let got=false;
+    const j=om.status==="fulfilled"?om.value:null,c=j&&j.current;
+    if(c&&c.weather_code!=null){
+      WX={ok:true,code:c.weather_code,day:c.is_day?1:0,temp:c.temperature_2m,hum:c.relative_humidity_2m,pr:c.precipitation||0,cl:c.cloud_cover||0,wind:c.wind_speed_10m||0,at:Date.now(),tm:c.time||"",src:"Open-Meteo"};
+      const dy=j.daily;if(dy&&dy.sunrise&&dy.sunrise[0]){const mm=x=>+x.slice(11,13)*60+ +x.slice(14,16);WX.sr=mm(dy.sunrise[0]);WX.ss=mm(dy.sunset[0])}
+      got=true;
+    }
+    if(bm.status==="fulfilled"){
+      const b=bm.value,tm=String(b.local_datetime||"").replace(" ","T").slice(0,16);
+      if(!got){const hr=+tm.slice(11,13);WX={ok:true,day:hr>=6&&hr<18?1:0,pr:0,cl:0,wind:0,temp:null,hum:null,at:Date.now(),tm:""}}
+      Object.assign(WX,{ok:true,code:bmkgCode(+b.weather,b.weather_desc),desc:b.weather_desc||"",temp:+b.t,hum:b.hu!=null?+b.hu:WX.hum,cl:b.tcc!=null?+b.tcc:WX.cl,wind:b.ws!=null?+b.ws:WX.wind,pr:b.tp!=null?+b.tp:WX.pr,tm:tm||WX.tm,src:"BMKG",at:Date.now()});
+      got=true;
+    }
+    if(!got)throw new Error("x");
     ls.s("cek_wx",JSON.stringify(WX));
   }catch(e){
     let o=null;try{o=JSON.parse(ls.g("cek_wx")||"null")}catch(x){}
