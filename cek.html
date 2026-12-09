@@ -65,6 +65,14 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 .ktt{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 14px;border:3px solid #000;border-radius:12px;padding:9px 14px}
 .ktt span{font-size:16px;font-weight:700}.ktt b{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
 .kf{text-align:center;font-size:11px;letter-spacing:.4px;text-transform:uppercase;padding:9px 12px 10px}
+.yb{display:block;width:100%;margin-top:12px;padding:12px;border:2px solid #0a2a66;border-radius:12px;background:#0a2a66;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.yb:disabled{opacity:.6}
+.yb.ydl{background:#fff;color:#0a2a66}
+.yt .yh{padding:8px 14px;border-bottom:1px solid #000;display:flex;justify-content:space-between;align-items:center}.yt .yh small{display:block;font-size:12px}.yt .yh b{font-size:19px}
+.yw{overflow-x:auto}.yt table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.yt th{font-size:11px;font-weight:700;text-align:right;padding:6px 8px;border-bottom:1.5px solid #000;background:#f1f1f1}.yt th:first-child,.yt td:first-child{text-align:left;padding-left:14px}.yt th:last-child,.yt td:last-child{padding-right:14px}
+.yt td{font-size:14px;text-align:right;padding:6px 8px;border-bottom:1px solid #ddd;white-space:nowrap}.yt td.na{color:#888}
+.yt tfoot td{font-weight:700;border-top:2px solid #000;border-bottom:0;font-size:15px}
 .rin{margin:10px 2px 0;font-size:13px;color:var(--mut)}
 .msg{text-align:center;padding:18px 8px;color:var(--mut)}.msg b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
 .sp{display:inline-block;width:18px;height:18px;border:3px solid rgba(10,42,102,.2);border-top-color:var(--ac);border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px;margin-right:8px}
@@ -116,7 +124,7 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 
 <div class="lc">
 <div id="q-wrap"><label for="q">Nama atau nomor konsumen</label>
-<div class="qr"><input id="q" type="search" placeholder="Contoh: SUBENU atau 2" autocomplete="off" autocapitalize="characters" enterkeyhint="search"><button type="button" class="cari" id="cari">Cari</button></div>
+<div class="qr"><input id="q" type="search" placeholder="Contoh: AREMA atau 87" autocomplete="off" autocapitalize="characters" enterkeyhint="search"><button type="button" class="cari" id="cari">Cari</button></div>
 <div id="res"></div></div>
 <div id="sel" class="sel hide"><span id="seln"></span><button type="button" id="chg">Ganti</button></div>
 <div class="row">
@@ -283,11 +291,133 @@ function render(k,note){
   card.appendChild(el("div","kf","Untuk komplain, langsung ke Pak Tari"));
   o.appendChild(card);
   const r=el("p","rin");
-  if(note){r.textContent=note;o.appendChild(r);return}
+  if(note){r.textContent=note;o.appendChild(r);addYr(o,k);return}
   const raw=BEBAN+k.u*k.f.t;
   r.textContent="Rincian: beban "+rp(BEBAN)+" + "+k.u+" m³ × "+rp(k.f.t)+" = "+rp(raw)+(k.tot>raw?". Tagihan minimal "+rp(k.f.m)+".":".")+(k.t?" Dicatat "+k.t+".":"");
-  o.appendChild(r);
+  o.appendChild(r);addYr(o,k);
 }
+
+/* --- kartu tahunan --- */
+function addYr(o,k){
+  if(k&&k.tot!=null&&k.u!=null){const d=document.createElement("button");d.type="button";d.className="yb ydl";d.textContent="⬇ Unduh PDF Kartu (ukuran KTP/ATM)";d.onclick=()=>pdfKartu(k,d);o.appendChild(d)}
+  const b=document.createElement("button");b.type="button";b.className="yb";b.textContent="Lihat Kartu Tahunan "+$("#th").value;
+  const box=document.createElement("div");box.id="yr";
+  b.onclick=()=>yearCard(b,box);o.append(b,box);
+}
+async function yearCard(btn,box){
+  if(!sel)return;
+  const no=sel,y=+$("#th").value,me=++seq;btn.disabled=true;btn.textContent="Memuat kartu tahunan...";box.textContent="";track("cekthn",{no,y});
+  try{
+    if(REQUIRE_LOCK&&(LOCK===null||Date.now()-LOCK.t>3e5)){const l=await gget("_lock");LOCK={t:Date.now(),v:l&&typeof l==="object"?l:{}}}
+    const keys=[no+"_"+(y-1)+"_11"];for(let m=0;m<12;m++)keys.push(no+"_"+y+"_"+m);
+    const d=await Promise.all(keys.map(k=>gget(k).catch(()=>undefined)));
+    if(me!==seq)return;
+    if(d.some(x=>x===undefined)){throw new Error("Sebagian data gagal dimuat")}
+    const f0=tf(no),rows=[];let tu=0,tt=0,n=0;
+    for(let m=0;m<12;m++){
+      const c=d[m+1],p=d[m],ok=!REQUIRE_LOCK||(LOCK.v&&LOCK.v[y+"_"+m]);
+      if(!ok||!c||typeof c!=="object"){rows.push({m});continue}
+      const pa=p&&typeof p==="object"?p.a:(CU.base&&CU.base[no]!=null?CU.base[no]:null),f=c.tr!=null?{t:c.tr,m:c.mn}:f0;
+      if(pa==null||isNaN(+pa)||+c.a<+pa||!f){rows.push({m,a:+c.a,pa:pa==null?null:+pa,bad:1});continue}
+      const u=+c.a-+pa,tot=c.tg!=null?+c.tg:bil(no,u,f);rows.push({m,pa:+pa,a:+c.a,u,tot});tu+=u;tt+=tot;n++}
+    const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+    const card=el("div","kt yt");card.style.marginTop="12px";
+    const h=el("div","kh"),ht=el("div","kht");ht.append(el("b","",'AIR BERSIH "TIRTO UTOMO"'),el("span","","RW 04 - JUNREJO"));h.append(ht,el("div","kno",no));card.appendChild(h);
+    const yh=el("div","yh");const l=el("div");l.append(el("small","","Kartu Tahunan"),el("b","",y));yh.appendChild(l);
+    const r=el("div");r.style.textAlign="right";r.append(el("small","","Nama Konsumen"));const nb=el("b","",N[no-1]);nb.style.display="block";nb.style.fontSize="17px";r.appendChild(nb);yh.appendChild(r);card.appendChild(yh);
+    const w=el("div","yw"),t=el("table"),th=el("thead"),trh=el("tr");["Bulan","Lalu","Ini","m³","Tagihan"].forEach(x=>trh.appendChild(el("th","",x)));th.appendChild(trh);t.appendChild(th);
+    const tb=el("tbody");
+    rows.forEach(x=>{const tr=el("tr");tr.appendChild(el("td","",B[x.m]));
+      if(x.u==null){const td=el("td","na",x.bad?"Perlu diperiksa":"Belum ada");td.colSpan=4;tr.appendChild(td)}
+      else[x.pa,x.a,x.u,rp(x.tot)].forEach(q=>tr.appendChild(el("td","",q)));tb.appendChild(tr)});
+    t.appendChild(tb);
+    const tf2=el("tfoot"),trf=el("tr");trf.appendChild(el("td","","Total"));const e1=el("td");e1.colSpan=2;trf.appendChild(e1);trf.append(el("td","",tu),el("td","",rp(tt)));tf2.appendChild(trf);t.appendChild(tf2);
+    w.appendChild(t);card.appendChild(w);card.appendChild(el("div","kf",n+" bulan tercatat · Untuk komplain, langsung ke Pak Tari"));
+    box.textContent="";box.appendChild(card);btn.textContent="Muat ulang Kartu Tahunan "+y;
+    const dl=document.createElement("button");dl.type="button";dl.className="yb ydl";dl.textContent="⬇ Unduh PDF Lembar Tahunan (A6)";
+    dl.onclick=()=>pdfTahun({no,nama:N[no-1],y,rows,tu,tt,n},dl);box.appendChild(dl);
+  }catch(e){if(me!==seq)return;box.textContent="";const p=el0("p","rin",(e&&e.message?e.message+". ":"")+"Periksa sinyal lalu coba lagi.");box.appendChild(p);btn.textContent="Coba lagi"}
+  btn.disabled=false;
+}
+
+/* --- unduh PDF (jsPDF dimuat saat pertama kali dipakai) --- */
+function loadPdf(){
+  return new Promise((ok,no)=>{
+    if(window.jspdf)return ok(window.jspdf.jsPDF);
+    const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    sc.onload=()=>window.jspdf?ok(window.jspdf.jsPDF):no(new Error("PDF gagal dimuat"));
+    sc.onerror=()=>no(new Error("Tidak bisa memuat pembuat PDF, periksa sinyal"));
+    document.head.appendChild(sc);
+  });
+}
+const fnm=s=>String(s).replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const fit=(d,t,w,sz,min)=>{d.setFontSize(sz);while(sz>min&&d.getTextWidth(t)>w){sz-=.3;d.setFontSize(sz)}return sz};
+function pdfHead(d,W,no,sub){
+  d.setFillColor(0,0,0);d.roundedRect(0,0,W,sub.h+6,sub.r,sub.r,"F");d.setFillColor(255,255,255);d.rect(0,sub.h,W,6,"F");
+  const cy=sub.h/2,u=sub.u;
+  d.setFillColor(255,255,255);d.circle(sub.x0+u*1.6,cy+u*.55,u*1.35,"F");d.triangle(sub.x0+u*.25,cy+u*.45,sub.x0+u*2.95,cy+u*.45,sub.x0+u*1.6,cy-u*2.1,"F");
+  d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(sub.f1);d.text('AIR BERSIH "TIRTO UTOMO"',sub.x0+u*4.2,cy-u*.1);
+  d.setFont("helvetica","normal");d.setFontSize(sub.f2);d.text("RW 04 - JUNREJO",sub.x0+u*4.2,cy+u*1.7);
+  const pw=sub.pw,ph=sub.ph,px=W-sub.x0-pw,py=cy-ph/2;
+  d.setFillColor(255,255,255);d.roundedRect(px,py,pw,ph,ph/2,ph/2,"F");
+  d.setTextColor(0,0,0);d.setFont("helvetica","bold");d.setFontSize(sub.f3);d.text(String(no),px+pw/2,cy+sub.f3*.12,{align:"center"});
+}
+async function pdfKartu(k,btn){
+  const t0=btn.textContent;btn.disabled=true;btn.textContent="Membuat PDF...";
+  try{
+    const J=await loadPdf(),W=85.6,H=54,d=new J({orientation:"landscape",unit:"mm",format:[W,H]});
+    d.setDrawColor(0,0,0);d.setLineWidth(.4);d.roundedRect(.3,.3,W-.6,H-.6,3,3);
+    /* header (dipotong ikut sudut membulat: gambar hitam lalu tutup sudut dengan border) */
+    pdfHead(d,W,k.no,{h:9.5,r:3,u:1,x0:3.5,f1:8,f2:5.2,f3:10,pw:13,ph:5.6});
+    d.setDrawColor(0,0,0);d.setLineWidth(.4);d.roundedRect(.3,.3,W-.6,H-.6,3,3);
+    d.setTextColor(0,0,0);
+    d.setFont("helvetica","normal");d.setFontSize(5.5);d.text("Bulan Tagihan",4,13.6);
+    d.setFont("helvetica","bold");d.setFontSize(9);d.text(String(k.bln),W-4,14,{align:"right"});
+    d.setLineWidth(.25);d.line(.3,16,W-.3,16);
+    d.setFont("helvetica","normal");d.setFontSize(5.5);d.text("Nama Konsumen",4,19.6);
+    d.setFont("helvetica","bold");fit(d,String(k.nama),W-8,13,7);d.text(String(k.nama),4,25.2);
+    const bw=24.5,gap=2,bx=4,by=28,bh=10.5;
+    [["Meter Bulan Lalu",k.pa,0],["Meter Bulan Ini",k.a,0],["Jumlah Meter",k.u,1]].forEach((q,i)=>{
+      const x=bx+i*(bw+gap);d.setLineWidth(q[2]?.9:.35);d.roundedRect(x,by,bw,bh,1.8,1.8);
+      d.setFont("helvetica","normal");d.setFontSize(4.6);d.text(q[0],x+bw/2,by+3.4,{align:"center"});
+      d.setFont("helvetica","bold");d.setFontSize(11);d.text(q[1]==null?"-":String(q[1]),x+bw/2,by+8.3,{align:"center"})});
+    d.setLineWidth(.8);d.roundedRect(4,40.5,W-8,8.2,2,2);
+    d.setFont("helvetica","bold");d.setFontSize(8);d.text("Total Tagihan",6.5,45.7);
+    d.setFontSize(11);d.text(rp(k.tot),W-6.5,45.9,{align:"right"});
+    d.setFont("helvetica","normal");d.setFontSize(4.4);d.text("UNTUK KOMPLAIN, LANGSUNG KE PAK TARI",W/2,51.8,{align:"center"});
+    d.save("Kartu-"+k.no+"-"+fnm(k.nama)+"-"+fnm(k.bln)+".pdf");track("pdf",{no:k.no,j:"kartu"});
+  }catch(e){status((e&&e.message)||"Gagal membuat PDF","err")}
+  btn.disabled=false;btn.textContent=t0;
+}
+async function pdfTahun(Y,btn){
+  const t0=btn.textContent;btn.disabled=true;btn.textContent="Membuat PDF...";
+  try{
+    const J=await loadPdf(),W=105,H=148,d=new J({orientation:"portrait",unit:"mm",format:"a6"});
+    pdfHead(d,W,Y.no,{h:15,r:3.5,u:1.3,x0:5,f1:10,f2:6.5,f3:12,pw:15,ph:7});
+    d.setDrawColor(0,0,0);d.setLineWidth(.5);d.roundedRect(.4,.4,W-.8,H-.8,3.5,3.5);
+    d.setTextColor(0,0,0);
+    d.setFont("helvetica","normal");d.setFontSize(6.5);d.text("Kartu Tahunan",6,21);d.text("Nama Konsumen",W-6,21,{align:"right"});
+    d.setFont("helvetica","bold");d.setFontSize(15);d.text(String(Y.y),6,28);
+    fit(d,String(Y.nama),W-45,14,7);d.text(String(Y.nama),W-6,28,{align:"right"});
+    const x0=5,x1=W-5,cx=[x0+1.5,x0+47,x0+60,x0+72,x1-1.5],ty=33,rh=7;
+    d.setFillColor(238,238,238);d.rect(x0,ty,x1-x0,6.5,"F");
+    d.setLineWidth(.35);d.line(x0,ty+6.5,x1,ty+6.5);d.setFontSize(7);
+    d.text("Bulan",cx[0],ty+4.4);["Lalu","Ini","m3"].forEach((h,i)=>d.text(h,cx[i+1],ty+4.4,{align:"right"}));d.text("Tagihan",cx[4],ty+4.4,{align:"right"});
+    let y=ty+6.5;
+    Y.rows.forEach(r=>{
+      d.setFont("helvetica","normal");d.setFontSize(8.5);d.setTextColor(0,0,0);d.text(B[r.m],cx[0],y+4.8);
+      if(r.u==null){d.setTextColor(130,130,130);d.setFontSize(7.5);d.text(r.bad?"Perlu diperiksa":"Belum ada",cx[4],y+4.8,{align:"right"})}
+      else{d.text(String(r.pa),cx[1],y+4.8,{align:"right"});d.text(String(r.a),cx[2],y+4.8,{align:"right"});d.text(String(r.u),cx[3],y+4.8,{align:"right"});d.text(rp(r.tot),cx[4],y+4.8,{align:"right"})}
+      y+=rh;d.setDrawColor(200,200,200);d.setLineWidth(.15);d.line(x0,y,x1,y)});
+    d.setTextColor(0,0,0);d.setDrawColor(0,0,0);d.setLineWidth(.6);d.line(x0,y,x1,y);
+    d.setFont("helvetica","bold");d.setFontSize(9.5);d.text("Total",cx[0],y+5.2);d.text(String(Y.tu),cx[3],y+5.2,{align:"right"});d.text(rp(Y.tt),cx[4],y+5.2,{align:"right"});
+    d.setLineWidth(.35);d.line(x0,y+7.5,x1,y+7.5);
+    d.setFont("helvetica","normal");d.setFontSize(5.5);d.text(Y.n+" BULAN TERCATAT",W/2,H-10,{align:"center"});d.text("UNTUK KOMPLAIN, LANGSUNG KE PAK TARI",W/2,H-6.5,{align:"center"});
+    d.save("Tahunan-"+Y.no+"-"+fnm(Y.nama)+"-"+Y.y+".pdf");track("pdf",{no:Y.no,j:"tahun"});
+  }catch(e){status((e&&e.message)||"Gagal membuat PDF","err")}
+  btn.disabled=false;btn.textContent=t0;
+}
+function el0(t,c,x){const e=document.createElement(t);e.className=c;e.textContent=x;return e}
 
 /* --- mulai --- */
 /* --- jam & tanggal real-time (WIB) --- */
