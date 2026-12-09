@@ -201,9 +201,9 @@ details.ex{margin-top:14px}details.ex>summary{cursor:pointer;font-weight:600;pad
   <label>Batas pemakaian per bulan (m³)</label>
   <div class="row"><input id="mx" type="number" inputmode="numeric" min="50" max="5000" placeholder="Contoh: 300"><button class="btn p" id="mxs" style="flex:0 0 96px">Simpan</button></div>
   <p class="info" id="mxi">Pemakaian di atas angka ini tidak bisa disimpan petugas (dianggap salah input). Berlaku di semua HP.</p>
-  <label>Jadwal catat &amp; tagih (tanggal 1–28)</label>
-  <div class="row"><input id="jc1" type="number" inputmode="numeric" min="1" max="28" placeholder="Catat dari"><input id="jc2" type="number" inputmode="numeric" min="1" max="28" placeholder="Catat sampai"></div>
-  <div class="row" style="margin-top:8px"><input id="jt1" type="number" inputmode="numeric" min="1" max="28" placeholder="Tagih dari"><input id="jt2" type="number" inputmode="numeric" min="1" max="28" placeholder="Tagih sampai"></div>
+  <label>Jadwal catat &amp; tagih (tanggal 1–31)</label>
+  <div class="row"><input id="jc1" type="number" inputmode="numeric" min="1" max="31" placeholder="Catat dari"><input id="jc2" type="number" inputmode="numeric" min="1" max="31" placeholder="Catat sampai"></div>
+  <div class="row" style="margin-top:8px"><input id="jt1" type="number" inputmode="numeric" min="1" max="31" placeholder="Tagih dari"><input id="jt2" type="number" inputmode="numeric" min="1" max="31" placeholder="Tagih sampai"></div>
   <div class="row" style="margin-top:8px"><button class="btn p" id="jds">Simpan jadwal</button><button class="btn" id="jics">Unduh pengingat HP</button></div>
   <p class="info" id="jdi">Pengingat muncul di halaman Catat sesuai tanggal. Tombol kedua membuat pengingat berulang di kalender HP.</p>
   <label>Kelola konsumen</label>
@@ -750,10 +750,10 @@ async function prevR(no,y,m){const p=await get(key(no,m===0?y-1:y,(m+11)%12));if
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 $("#mxs").onclick=async()=>{const i=$("#mxi");if(role!=="admin")return;const n=Math.round(+$("#mx").value);
  if(!$("#mx").value||isNaN(n)||n<50||n>5000){i.className="info err";i.textContent="Isi angka antara 50 dan 5000.";return}
- await put("_cfg",{maxu:n,cs:JD.cs,ce:JD.ce,ts:JD.ts,te:JD.te,at:new Date().toISOString()});MAXU=n;i.className="info ok";i.textContent="Tersimpan: batas "+n+" m³ per bulan (sekitar "+Math.round(n*1000/30).toLocaleString("id-ID")+" liter per hari). Berlaku di semua HP setelah sinkron."};
-async function loadMaxu(){try{const c=await get("_cfg");if(c&&typeof c==="object"){const n=Math.round(+c.maxu);if(n>=50&&n<=5000)MAXU=n;["cs","ce","ts","te"].forEach(k=>{const v=Math.round(+c[k]);if(v>=1&&v<=28)JD[k]=v})}}catch(e){}}
+ await put("_cfg",{maxu:n,cs:JD.cs,ce:JD.ce,ts:JD.ts,te:JD.te,sv:2,at:new Date().toISOString()});MAXU=n;i.className="info ok";i.textContent="Tersimpan: batas "+n+" m³ per bulan (sekitar "+Math.round(n*1000/30).toLocaleString("id-ID")+" liter per hari). Berlaku di semua HP setelah sinkron."};
+async function loadMaxu(){try{const c=await get("_cfg");if(c&&typeof c==="object"){const n=Math.round(+c.maxu);if(n>=50&&n<=5000)MAXU=n;if(c.sv===2)["cs","ce","ts","te"].forEach(k=>{const v=Math.round(+c[k]);if(v>=1&&v<=31)JD[k]=v})}}catch(e){}}
 
-const JD={cs:25,ce:28,ts:1,te:10};
+const JD={cs:25,ce:30,ts:1,te:20};
 async function remind(){const el=$("#rm");if(!el)return;const t=new Date(),d=t.getDate(),m=t.getMonth()+1,tot=N.length-DEL.size;let h="",c="";
  if(d>=JD.cs&&d<=JD.ce){const s=await doneSet(m),n=tot-[...s].filter(x=>!DEL.has(x)).length;
   if(n>0){c="w";h="📝 <b>Saatnya mencatat meter.</b> Bulan "+B[m-1]+": belum dicatat "+n+" dari "+tot+"."}else{c="ok";h="✅ Semua meter bulan "+B[m-1]+" sudah dicatat. Cek di Progres lalu kunci bulan."}}
@@ -763,8 +763,9 @@ async function remind(){const el=$("#rm");if(!el)return;const t=new Date(),d=t.g
  const g=$("#gd");if(g)g.innerHTML="<ol><li><b>Awal:</b> catat semua meter di tanggal patokan. Catatan pertama jadi angka awal, belum ditagih.</li><li><b>Tiap bulan, tgl "+JD.cs+"–"+JD.ce+":</b> catat angka meter + foto yang jelas.</li><li><b>Setelah semua tercatat:</b> cek di Progres (❌ ⛔ ⚠), perbaiki, lalu Kunci bulan.</li><li><b>Tgl "+JD.ts+"–"+JD.te+" bulan berikutnya:</b> cetak kartu atau tabel di Progres, lalu tagih. Yang ditagih = pemakaian bulan lalu.</li></ol>"}
 function jdFill(){$("#jc1").value=JD.cs;$("#jc2").value=JD.ce;$("#jt1").value=JD.ts;$("#jt2").value=JD.te}
 $("#jds").onclick=async()=>{if(role!=="admin")return;const i=$("#jdi"),v=["#jc1","#jc2","#jt1","#jt2"].map(x=>Math.round(+$(x).value));
- if(v.some(x=>!(x>=1&&x<=28))||v[0]>v[1]||v[2]>v[3]){i.className="info err";i.textContent="Isi tanggal 1–28, dan tanggal 'dari' tidak boleh lebih besar dari 'sampai'.";return}
- JD.cs=v[0];JD.ce=v[1];JD.ts=v[2];JD.te=v[3];await put("_cfg",{maxu:MAXU,cs:JD.cs,ce:JD.ce,ts:JD.ts,te:JD.te,at:new Date().toISOString()});i.className="info ok";i.textContent="Jadwal tersimpan. Berlaku di semua HP setelah sinkron.";remind()};
+ if(v.some(x=>!(x>=1&&x<=31))||v[0]>v[1]||v[2]>v[3]){i.className="info err";i.textContent="Isi tanggal 1–31, dan tanggal 'dari' tidak boleh lebih besar dari 'sampai'.";return}
+ if(v[0]<=v[3]&&v[2]<=v[1]){i.className="info err";i.textContent="Tanggal catat dan tanggal tagih tidak boleh saling tumpang tindih.";return}
+ JD.cs=v[0];JD.ce=v[1];JD.ts=v[2];JD.te=v[3];await put("_cfg",{maxu:MAXU,cs:JD.cs,ce:JD.ce,ts:JD.ts,te:JD.te,sv:2,at:new Date().toISOString()});i.className="info ok";i.textContent="Jadwal tersimpan. Berlaku di semua HP setelah sinkron.";remind()};
 $("#jics").onclick=()=>{const t=new Date(),pad=n=>String(n).padStart(2,"0"),ev=(id,tt,day)=>{let dt=new Date(t.getFullYear(),t.getMonth(),day);if(dt<new Date(t.getFullYear(),t.getMonth(),t.getDate()))dt=new Date(t.getFullYear(),t.getMonth()+1,day);
   return["BEGIN:VEVENT","UID:"+id+"@tirto04","DTSTAMP:"+t.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART:"+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+"T080000","DURATION:PT30M","RRULE:FREQ=MONTHLY;BYMONTHDAY="+day,"SUMMARY:"+tt,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+tt,"TRIGGER:PT0S","END:VALARM","END:VEVENT"].join("\r\n")};
  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Tirto04//ID","CALSCALE:GREGORIAN",ev("catat","Tirto 04: saatnya catat meter",JD.cs),ev("tagih","Tirto 04: saatnya menagih",JD.ts),"END:VCALENDAR"].join("\r\n");
