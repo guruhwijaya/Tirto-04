@@ -630,7 +630,7 @@ const dtK=d=>new Date(d).toLocaleString("sv-SE",{timeZone:"Asia/Jakarta"}).slice
 const RSA={name:"RSA-OAEP",hash:"SHA-256"};
 let CVS=null,CVT=0,CVQ=0;
 async function gcall(a,p){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),25000);let x;
-  try{const r=await fetch(GS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:TOKEN,action:a},p||{})),signal:ac.signal});x=await r.text()}
+  try{const r=await fetch(GS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:TOKEN,action:a},p||{})),keepalive:true,signal:ac.signal});x=await r.text()}
   catch(e){throw new Error("Tidak bisa terhubung")}finally{clearTimeout(to)}
   let j=null;try{j=JSON.parse(x)}catch(e){}
   if(!j||!j.ok)throw new Error((j&&j.error)||"Respons tidak valid");return j}
@@ -691,7 +691,10 @@ async function cvStart(){try{const s=CVS=cvSt(),now=new Date().toISOString(),las
   s.l=now;ls.s("cekv_s",JSON.stringify(s));await cvFlush()}catch(e){}}
 function cvNote(type,x){try{if(type==="open")return void cvStart();
   if(type==="cek"&&x){const s=CVS||(CVS=cvSt());s.ck=(s.ck||[]).filter(e=>!(e.n===x.no&&e.m===x.m&&e.y===x.y)).concat({n:x.no,m:x.m,y:x.y,t:new Date().toISOString()}).slice(-6);ls.s("cekv_s",JSON.stringify(s));
-    clearTimeout(CVQ);CVQ=setTimeout(cvFlush,Math.max(8e3,12e4-(Date.now()-CVT)))}}catch(e){}}
+    clearTimeout(CVQ);CVQ=setTimeout(()=>{CVQ=0;cvFlush()},Math.max(3e3,12e4-(Date.now()-CVT)))}}catch(e){}}
+/* kirim segera bila pengunjung menutup/menyembunyikan halaman sebelum jadwal kirim */
+const cvNow=()=>{if(CVQ){clearTimeout(CVQ);CVQ=0;cvFlush()}};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)cvNow()});addEventListener("pagehide",cvNow);
 /* --- tampilan pemilik --- */
 function cvAsk(title,note,n,ph){return new Promise(res=>{const o=document.createElement("div");o.className="cvo";
   o.innerHTML='<div class="cvm"><h3>'+title+'</h3><p>'+note+'</p>'+Array.from({length:n},(_,i)=>'<input type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="'+(ph?ph[i]:(i?"Ulangi PIN":"PIN 6 digit"))+'">').join("")+'<p class="cvx"></p><div class="cvr"><button type="button" data-x="0">Batal</button><button type="button" data-x="1" class="p">OK</button></div></div>';
@@ -710,7 +713,7 @@ async function cvEntry(){if(!window.crypto||!crypto.subtle)return void alert("Br
     try{priv=await cvUnlock(p,cfg);break}catch(e){const n=(+ls.g("cekv_bad")||0)+1;ls.s("cekv_bad",String(n));
       if(n>=5){ls.s("cekv_bad","0");ls.s("cekv_until",String(Date.now()+3e5));return void alert("PIN salah 5 kali. Dikunci 5 menit.")}msg="PIN salah ("+n+"/5)."}}
   ls.s("cekv_bad","0");if(ls.g("cekv_own")!=="1"){ls.s("cekv_own","1");cvFlush()}cvPanel(priv)}
-const CVM={"2201117TY":"Redmi Note 11"};
+const CVM={"2201117TY":"Redmi Note 11","SM-A146P":"Samsung Galaxy A14 5G"};
 const cvAgo=k=>{const t=dayK(Date.now()),n=Math.round((Date.parse(t)-Date.parse(k))/864e5);return n<=0?"hari ini":n===1?"kemarin":n+" hari lalu"};
 function cvCard(r,now,nm){const d=r.dv||{},ip=r.ip||{},k=dayK(r.l),today=k===dayK(now);
   const l1=[d.os,d.sc?"layar "+d.sc:"",d.mem?"RAM ≥"+d.mem+" GB":"",d.cpu?d.cpu+(d.mob?" core":" thread"):"",d.arch].filter(Boolean).join(" · ");
