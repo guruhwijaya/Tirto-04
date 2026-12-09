@@ -17,6 +17,7 @@ body{background:#06265c;color:var(--ink);font:16px/1.4 system-ui,-apple-system,"
 .hud{position:absolute;inset:0;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6);pointer-events:none;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .wl{min-width:0}.wl b{display:block;font-size:44px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-1px}
 .wl span{display:block;font-size:17px;font-weight:700;margin-top:2px}.wl small{display:block;font-size:12px;opacity:.92;margin-top:2px}
+.wg{pointer-events:auto;margin-top:6px;border:1px solid rgba(255,255,255,.38);background:rgba(5,20,60,.42);color:#fff;font:600 12px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border-radius:999px;padding:6px 11px;cursor:pointer;text-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.wg:active{opacity:.75}
 .wr{display:flex;flex-direction:column;gap:5px;align-items:flex-end;font-size:13px;font-weight:600}
 .wr span{background:rgba(5,20,60,.34);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:3px 10px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);text-shadow:none}
 .spr{position:absolute;left:14px;bottom:14px;display:flex;align-items:center;gap:8px;color:#fff;font-size:13px;font-weight:600;background:rgba(5,20,60,.45);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:5px 12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:none}
@@ -64,7 +65,7 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 </style></head><body><canvas id="bg" aria-hidden="true"></canvas>
 <div class="wrap">
 <header class="hero" aria-label="Cuaca hari ini di Junrejo, Batu">
-<div class="hud"><div class="wl"><b id="wt">--°</b><span id="wc">Memuat cuaca...</span><small id="wp">Junrejo, Batu</small></div>
+<div class="hud"><div class="wl"><b id="wt">--°</b><span id="wc">Memuat cuaca...</span><small id="wp">Junrejo, Batu</small><button id="wg" class="wg" type="button">📍 Pakai lokasi HP</button></div>
 <div class="wr"><span id="ww">💨 -</span><span id="wh">💧 -</span><span id="wr">🌧 -</span></div></div>
 <div class="spr">Sumber air: <b id="sprv">-</b><i><u id="sprb"></u></i></div>
 </header>
@@ -271,7 +272,32 @@ async function boot(){
   const last=+ls.g("cek_last");if(last>=1&&last<=N.length&&!DEL.has(last))choose(last);
 }
 /* ===== Cuaca real-time: BMKG (utama) + Open-Meteo (matahari terbit/terbenam & cadangan) ===== */
-const LAT=-7.89,LON=112.53;
+const HOME={lat:-7.89,lon:112.53,name:"Junrejo, Batu"};
+let LAT=HOME.lat,LON=HOME.lon,LOCNAME=HOME.name,GPS=false;
+const kmBetween=(a,b,c,d)=>{const r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+async function nameLoc(la,lo){
+  const key="cek_nm_"+la.toFixed(2)+"_"+lo.toFixed(2),c=ls.g(key);if(c){LOCNAME=c;return}
+  try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),6000);
+    const r=await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+la+"&longitude="+lo+"&localityLanguage=id",{signal:ac.signal});clearTimeout(to);
+    const j=await r.json(),n=[...new Set([j.locality,j.city].filter(Boolean))].join(", ")||j.principalSubdivision;
+    if(n){LOCNAME=n;ls.s(key,n);return}
+  }catch(e){}
+  LOCNAME="Lokasi HP";
+}
+function gpsBtn(t){const b=$("#wg");if(!b)return;b.textContent=t||(GPS?"📍 Kembali ke Junrejo":"📍 Pakai lokasi HP")}
+function useGps(silent){
+  if(!navigator.geolocation){gpsBtn("📍 HP tidak mendukung lokasi");if(silent)loadWx();return}
+  if(!silent)gpsBtn("📍 Mencari lokasi...");
+  navigator.geolocation.getCurrentPosition(async p=>{
+    LAT=p.coords.latitude;LON=p.coords.longitude;GPS=true;ls.s("cek_gps","1");ls.s("cek_wx","null");
+    await nameLoc(LAT,LON);gpsBtn();loadWx();
+  },e=>{
+    ls.s("cek_gps","0");GPS=false;LAT=HOME.lat;LON=HOME.lon;LOCNAME=HOME.name;
+    gpsBtn(e&&e.code===1?"📍 Izin lokasi ditolak":"📍 Lokasi tidak ditemukan");
+    setTimeout(()=>gpsBtn(),3500);if(silent)loadWx();
+  },{enableHighAccuracy:false,timeout:10000,maximumAge:3e5});
+}
+function homeLoc(){GPS=false;LAT=HOME.lat;LON=HOME.lon;LOCNAME=HOME.name;ls.s("cek_gps","0");ls.s("cek_wx","null");gpsBtn();loadWx()}
 /* kode wilayah BMKG tingkat desa/kelurahan (adm4). Sementara Dadaprejo (terdekat yang kodenya terkonfirmasi); ganti dengan kode Desa Junrejo bila sudah diketahui */
 const BMKG_ADM4="35.79.03.1001";
 function bmkgCode(c,d){
@@ -321,7 +347,7 @@ function applyWx(){
   $("#wt").textContent=WX.temp==null?"--°":f(WX.temp)+"°";
   $("#wc").textContent=WX.ok?((Scene.heat()>.5&&K.k==="clear"?"Panas terik":(WX.desc||K.lab))+" · "+Scene.phase()):(WX.loading?"Memuat cuaca...":"Cuaca tidak tersedia");
   const tm=WX.tm&&WX.tm.length>=16?WX.tm.slice(11,16).replace(":","."):"";
-  $("#wp").textContent="Junrejo, Batu"+(tm?" · "+tm+" WIB":"")+(WX.ok&&WX.src?" · "+(WX.src==="Open-Meteo"?"Kondisi sekarang (Open-Meteo)":"Sumber: "+WX.src):"")+(WX.fc&&WX.fc.desc?" · Prakiraan BMKG "+WX.fc.tm+": "+WX.fc.desc:"")+(WX.stale?" (data lama)":"");
+  $("#wp").textContent=LOCNAME+(tm?" · "+tm+" WIB":"")+(WX.ok&&WX.src?" · "+(WX.src==="Open-Meteo"?"Kondisi sekarang (Open-Meteo)":"Sumber: "+WX.src):"")+(WX.fc&&WX.fc.desc?" · Prakiraan BMKG "+WX.fc.tm+": "+WX.fc.desc:"")+(WX.stale?" (data lama)":"");
   $("#ww").textContent="💨 "+(WX.ok?f(WX.wind)+" km/j":"-");
   $("#wh").textContent="💧 "+(WX.ok&&WX.hum!=null?f(WX.hum)+"%":"-");
   $("#wr").textContent="🌧 "+(WX.ok?(WX.pr||0).toFixed(1)+" mm":"-");
@@ -334,7 +360,7 @@ async function loadWx(){
   if(uji&&ID[uji]!=null){WX={ok:true,code:ID[uji],day:q.get("malam")?0:1,temp:uji==="cerah"?31:24,hum:uji==="cerah"?55:88,pr:uji==="hujan"?3:uji==="lebat"?9:uji==="petir"?12:uji==="gerimis"?.4:0,cl:uji==="cerah"?5:70,wind:uji==="petir"?32:uji==="lebat"?20:9,at:Date.now(),tm:new Date().toISOString().slice(0,11)+"12:00"};applyWx();return}
   try{
     const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
-    const [om,bm]=await Promise.allSettled([fetch("https://api.open-meteo.com/v1/forecast?latitude="+LAT+"&longitude="+LON+"&current=temperature_2m,relative_humidity_2m,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m&daily=sunrise,sunset&forecast_days=1&timezone=Asia%2FJakarta",{signal:ac.signal}).then(r=>r.json()),loadBmkg(ac.signal)]);
+    const [om,bm]=await Promise.allSettled([fetch("https://api.open-meteo.com/v1/forecast?latitude="+LAT+"&longitude="+LON+"&current=temperature_2m,relative_humidity_2m,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m&daily=sunrise,sunset&forecast_days=1&timezone=Asia%2FJakarta",{signal:ac.signal}).then(r=>r.json()),(kmBetween(LAT,LON,HOME.lat,HOME.lon)<15?loadBmkg(ac.signal):Promise.reject(new Error("jauh")))]);
     clearTimeout(to);let got=false;
     const j=om.status==="fulfilled"?om.value:null,c=j&&j.current;
     if(c&&c.weather_code!=null){
@@ -551,6 +577,8 @@ function init(){
 return{target,init,once,draw,rs,step,phase,heat:()=>SC.tgt?SC.tgt.heat:0};
 })();
 
-WX.loading=true;applyWx();Scene.init();loadWx();setInterval(loadWx,6e5);setInterval(applyWx,6e4);
+WX.loading=true;applyWx();Scene.init();
+$("#wg").addEventListener("click",()=>{GPS?homeLoc():useGps(false)});
+if(ls.g("cek_gps")==="1"&&navigator.geolocation){gpsBtn("📍 Mencari lokasi...");useGps(true)}else loadWx();setInterval(loadWx,6e5);setInterval(applyWx,6e4);
 boot();
 </script></body></html>
