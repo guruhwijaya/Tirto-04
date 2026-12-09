@@ -302,13 +302,13 @@ function kindOf(w){
   else if(c===2){k="partly";lab="Berawan sebagian";o={amt:clamp(.4+cl/250,.4,.8),dark:.1,rain:0,fog:0,storm:0,base:.32}}
   else if(c===3){k="cloudy";lab="Mendung";o={amt:.9,dark:.3,rain:0,fog:0,storm:0,base:.45}}
   else if(c===45||c===48){k="fog";lab="Berkabut";o={amt:.55,dark:.1,rain:0,fog:.6,storm:0,base:.4}}
-  else if(c>=51&&c<=57){k="drizzle";lab="Gerimis";o={amt:.95,dark:.45,rain:.3,fog:0,storm:0,base:.6}}
+  else if(c>=51&&c<=57){k="drizzle";lab="Gerimis";o={amt:.8,dark:.3,rain:.18,fog:0,storm:0,base:.4}}
   else if(c>=95){k="storm";lab="Badai petir";o={amt:1,dark:.9,rain:1,fog:0,storm:1,base:1.3}}
-  else if(c===61||c===80||c===66){k="rain";lab="Hujan ringan";o={amt:1,dark:.6,rain:.5,fog:0,storm:0,base:.85}}
-  else if(c===63||c===81||c===67){k="rain";lab="Hujan sedang";o={amt:1,dark:.68,rain:.72,fog:0,storm:0,base:.98}}
+  else if(c===61||c===80||c===66){k="rain";lab="Hujan ringan";o={amt:.88,dark:.4,rain:.3,fog:0,storm:0,base:.5}}
+  else if(c===63||c===81||c===67){k="rain";lab="Hujan sedang";o={amt:1,dark:.62,rain:.62,fog:0,storm:0,base:.8}}
   else if(c===65||c===82){k="rain";lab="Hujan lebat";o={amt:1,dark:.78,rain:1,fog:0,storm:0,base:1.18}}
   else if(c>=71){k="cloudy";lab="Mendung";o={amt:.9,dark:.3,rain:0,fog:0,storm:0,base:.45}}
-  const flow=clamp(o.base+clamp(w.pr||0,0,12)*.03,.15,1.6);
+  const flow=clamp(o.base+clamp(w.pr||0,0,12)*.025,.15,1.6);
   return Object.assign({k,lab,flow,day:w.day?1:0},o);
 }
 const flowLab=f=>f<.3?"Kecil":f<.55?"Sedang":f<.9?"Cukup deras":f<1.2?"Deras":"Sangat deras";
@@ -321,7 +321,7 @@ function applyWx(){
   $("#wt").textContent=WX.temp==null?"--°":f(WX.temp)+"°";
   $("#wc").textContent=WX.ok?((Scene.heat()>.5&&K.k==="clear"?"Panas terik":(WX.desc||K.lab))+" · "+Scene.phase()):(WX.loading?"Memuat cuaca...":"Cuaca tidak tersedia");
   const tm=WX.tm&&WX.tm.length>=16?WX.tm.slice(11,16).replace(":","."):"";
-  $("#wp").textContent="Junrejo, Batu"+(tm?" · "+tm+" WIB":"")+(WX.ok&&WX.src?" · "+(WX.src==="BMKG"?"Sumber: BMKG":WX.src):"")+(WX.stale?" (data lama)":"");
+  $("#wp").textContent="Junrejo, Batu"+(tm?" · "+tm+" WIB":"")+(WX.ok&&WX.src?" · "+(WX.src==="Open-Meteo"?"Kondisi sekarang (Open-Meteo)":"Sumber: "+WX.src):"")+(WX.fc&&WX.fc.desc?" · Prakiraan BMKG "+WX.fc.tm+": "+WX.fc.desc:"")+(WX.stale?" (data lama)":"");
   $("#ww").textContent="💨 "+(WX.ok?f(WX.wind)+" km/j":"-");
   $("#wh").textContent="💧 "+(WX.ok&&WX.hum!=null?f(WX.hum)+"%":"-");
   $("#wr").textContent="🌧 "+(WX.ok?(WX.pr||0).toFixed(1)+" mm":"-");
@@ -343,10 +343,18 @@ async function loadWx(){
       got=true;
     }
     if(bm.status==="fulfilled"){
-      const b=bm.value,tm=String(b.local_datetime||"").replace(" ","T").slice(0,16);
-      if(!got){const hr=+tm.slice(11,13);WX={ok:true,day:hr>=6&&hr<18?1:0,pr:0,cl:0,wind:0,temp:null,hum:null,at:Date.now(),tm:""}}
-      Object.assign(WX,{ok:true,code:bmkgCode(+b.weather,b.weather_desc),desc:b.weather_desc||"",temp:+b.t,hum:b.hu!=null?+b.hu:WX.hum,cl:b.tcc!=null?+b.tcc:WX.cl,wind:b.ws!=null?+b.ws:WX.wind,pr:b.tp!=null?+b.tp:WX.pr,tm:tm||WX.tm,src:"BMKG",at:Date.now()});
-      got=true;
+      const b=bm.value,tm=String(b.local_datetime||"").replace(" ","T").slice(0,16),hh=tm.length>=16?tm.slice(11,16).replace(":","."):"";
+      if(got){
+        /* kondisi sekarang tetap dari Open-Meteo; BMKG hanya prakiraan pendamping (ditampilkan sebagai keterangan) */
+        WX.fc={tm:hh,desc:b.weather_desc||""};
+        if(WX.hum==null&&b.hu!=null)WX.hum=+b.hu;
+        if(WX.temp==null&&b.t!=null)WX.temp=+b.t;
+      }else{
+        /* cadangan bila Open-Meteo gagal: pakai prakiraan BMKG, ditandai sebagai prakiraan */
+        const hr=+tm.slice(11,13);
+        WX={ok:true,day:hr>=6&&hr<18?1:0,code:bmkgCode(+b.weather,b.weather_desc),desc:b.weather_desc||"",temp:+b.t,hum:b.hu!=null?+b.hu:null,cl:b.tcc!=null?+b.tcc:0,wind:b.ws!=null?+b.ws:0,pr:0,tm:tm,src:"Prakiraan BMKG",at:Date.now()};
+        got=true;
+      }
     }
     if(!got)throw new Error("x");
     ls.s("cek_wx",JSON.stringify(WX));
