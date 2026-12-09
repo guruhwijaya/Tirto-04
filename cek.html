@@ -40,21 +40,27 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 .clk{text-align:center;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5);margin:0 0 10px}.clk b{display:block;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:1px;font-variant-numeric:tabular-nums}.clk span{display:block;font-size:14px;font-weight:600;margin-top:2px}
 .qr{display:flex;gap:8px}.qr input{flex:1;min-width:0}.cari{flex:none;border:0;background:var(--ac);color:#fff;border-radius:10px;padding:0 20px;font:inherit;font-weight:700;cursor:pointer}.cari:active{opacity:.8}
 .hide{display:none!important}
-.kt{border:2px solid #000;border-radius:10px;font:16px Calibri,Carlito,Arial,sans-serif;color:#000;background:#fff;overflow:hidden}
-.kh{font-weight:bold;text-align:center;font-size:15px;padding:10px 8px;border-bottom:2px solid #000;background:#fff}
-.kb{padding:12px 14px 8px}
-.kr{display:grid;grid-template-columns:150px 14px 1fr;line-height:1.7;align-items:baseline}
-.kr span:nth-child(3){text-align:right;font-variant-numeric:tabular-nums}.kr.l span:nth-child(3){text-align:left}.kr.b span:nth-child(3){font-weight:bold}
-.kr.tot{margin-top:8px;padding-top:8px;border-top:1px solid #000;font-size:18px;font-weight:bold}
-.kf{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;padding:8px 14px 10px;border-top:1px solid #000}
-.kf b{font-size:16px;text-decoration:underline}
+.kt{border:2px solid #000;border-radius:14px;font:16px Calibri,Carlito,Arial,sans-serif;color:#000;background:#fff;overflow:hidden}
+.kh{display:flex;align-items:center;gap:10px;background:#000;color:#fff;padding:9px 12px}
+.kh svg{flex:none;width:22px;height:30px;display:block}
+.kht{flex:1;min-width:0;line-height:1.2}.kht b{display:block;font-size:15.5px;font-weight:700;white-space:nowrap}.kht span{display:block;font-size:12px;margin-top:1px}
+.kno{flex:none;min-width:54px;text-align:center;background:#fff;color:#000;border-radius:999px;padding:3px 10px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.kbl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #000}
+.kbl small,.knm small{font-size:12px}.kbl b{font-size:19px;font-weight:700}
+.knm{padding:8px 14px 0}.knm b{display:block;font-size:25px;line-height:1.2;font-weight:700;margin-top:2px;word-break:break-word}
+.kgr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 14px}
+.kbx{border:1.5px solid #000;border-radius:10px;padding:6px 4px 7px;text-align:center}.kbx.hl{border-width:3px;padding:4.5px 2.5px 5.5px}
+.kbx small{display:block;font-size:11px;line-height:1.2}.kbx b{display:block;font-size:21px;line-height:1.3;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.ktt{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 14px;border:3px solid #000;border-radius:12px;padding:9px 14px}
+.ktt span{font-size:16px;font-weight:700}.ktt b{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.kf{text-align:center;font-size:11px;letter-spacing:.4px;text-transform:uppercase;padding:9px 12px 10px}
 .rin{margin:10px 2px 0;font-size:13px;color:var(--mut)}
 .msg{text-align:center;padding:18px 8px;color:var(--mut)}.msg b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
 .sp{display:inline-block;width:18px;height:18px;border:3px solid rgba(10,42,102,.2);border-top-color:var(--ac);border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes s{to{transform:rotate(360deg)}}
 .cp{text-align:center;font-size:12px;letter-spacing:.5px;color:#fff;margin:18px 0 0;opacity:.85;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 @media(prefers-reduced-motion:reduce){.sp{animation:none}}
-@media(max-width:360px){.kr{grid-template-columns:120px 12px 1fr}.wl b{font-size:38px}}
+@media(max-width:360px){.kht b{font-size:14px}.kr{grid-template-columns:120px 12px 1fr}.wl b{font-size:38px}}
 </style></head><body><canvas id="bg" aria-hidden="true"></canvas>
 <div class="wrap">
 <header class="hero" aria-label="Cuaca hari ini di Junrejo, Batu">
@@ -182,7 +188,7 @@ async function lookup(){
   if(!sel||!ready)return;
   const me=++seq,no=sel,m=+$("#bl").value,y=+$("#th").value,pm=(m+11)%12,py=m===0?y-1:y;
   status("");loading();
-  const bln=(B[m]+" "+y).toUpperCase(),blank=(note,x)=>{render(Object.assign({no,nama:N[no-1],bln,pa:"-",a:"-",u:"-",tot:null,f:null,t:""},x||{}),note);status("")};
+  const bln=B[m]+" "+y,blank=(note,x)=>{render(Object.assign({no,nama:N[no-1],bln,pa:"-",a:"-",u:"-",tot:null,f:null,t:""},x||{}),note);status("")};
   try{
     if(REQUIRE_LOCK){
       if(LOCK===null||Date.now()-LOCK.t>3e5){const l=await gget("_lock");LOCK={t:Date.now(),v:l&&typeof l==="object"?l:{}}}
@@ -198,7 +204,7 @@ async function lookup(){
     if(+c.a<+pa){blank("Angka meter bulan ini lebih kecil dari bulan lalu, perlu diperiksa. Silakan hubungi Pak Tari.",{pa:+pa,a:+c.a});return}
     if(!f){blank("Tarif belum diisi. Silakan hubungi Pak Tari.",{pa:+pa,a:+c.a,u:+c.a-+pa});return}
     const u=+c.a-+pa,tot=c.tg!=null?+c.tg:bil(no,u,f);
-    render({no,nama:N[no-1],bln:(B[m]+" "+y).toUpperCase(),pa:+pa,a:+c.a,u,tot,f,t:c.t||""});
+    render({no,nama:N[no-1],bln:B[m]+" "+y,pa:+pa,a:+c.a,u,tot,f,t:c.t||""});
     status("");
   }catch(e){
     if(me!==seq)return;
@@ -207,25 +213,24 @@ async function lookup(){
   }
 }
 
-/* --- kartu (sama dengan kartu cetak di portal) --- */
+/* --- kartu tagihan --- */
 function render(k,note){
   const o=$("#out");o.classList.remove("hide");o.textContent="";
-  const card=document.createElement("div");card.className="kt";
-  const h=document.createElement("div");h.className="kh";h.textContent='AIR BERSIH "TIRTO UTOMO" RW 04 - JUNREJO';card.appendChild(h);
-  const bd=document.createElement("div");bd.className="kb";
-  const row=(a,v,c)=>{const r=document.createElement("div");r.className="kr"+(c?" "+c:"");[a,":",v].forEach(x=>{const s=document.createElement("span");s.textContent=x;r.appendChild(s)});bd.appendChild(r)};
-  row("Bulan Tagihan",'"'+k.bln+'"',"l b");
-  row("Nama Konsumen",k.nama,"l b");
-  row("Jumlah Meter Bulan Lalu",k.pa);
-  row("Jumlah Meter Bulan Ini",k.a);
-  row("Jumlah Meter",k.u);
-  row("Total Tagihan",k.tot==null?"-":rp(k.tot),"b tot");
-  card.appendChild(bd);
-  const f=document.createElement("div");f.className="kf";
-  const s1=document.createElement("span");s1.textContent="Untuk komplain, silahkan langsung ke Pak Tari";
-  const s2=document.createElement("b");s2.textContent=k.no;f.append(s1,s2);card.appendChild(f);
+  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},
+    v=x=>x==null||x===""?"-":String(x),
+    card=el("div","kt"),h=el("div","kh"),ic=el("span");
+  ic.innerHTML='<svg viewBox="0 0 22 30" aria-hidden="true"><path d="M11 1C11 1 1.5 12.5 1.5 19a9.5 9.5 0 0 0 19 0C20.5 12.5 11 1 11 1z" fill="#fff"/><path d="M6.5 19.5a4.5 4.5 0 0 0 4 4.4" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/></svg>';
+  const ht=el("div","kht");ht.append(el("b","",'AIR BERSIH "TIRTO UTOMO"'),el("span","","RW 04 - JUNREJO"));
+  h.append(ic.firstChild,ht,el("div","kno",k.no));card.appendChild(h);
+  const bl=el("div","kbl");bl.append(el("small","","Bulan Tagihan"),el("b","",k.bln));card.appendChild(bl);
+  const nm=el("div","knm");nm.append(el("small","","Nama Konsumen"),el("b","",k.nama));card.appendChild(nm);
+  const gr=el("div","kgr");
+  [["Meter Bulan Lalu",k.pa],["Meter Bulan Ini",k.a],["Jumlah Meter",k.u,1]].forEach(q=>{const b=el("div","kbx"+(q[2]?" hl":""));b.append(el("small","",q[0]),el("b","",v(q[1])));gr.appendChild(b)});
+  card.appendChild(gr);
+  const tt=el("div","ktt");tt.append(el("span","","Total Tagihan"),el("b","",k.tot==null?"-":rp(k.tot)));card.appendChild(tt);
+  card.appendChild(el("div","kf","Untuk komplain, langsung ke Pak Tari"));
   o.appendChild(card);
-  const r=document.createElement("p");r.className="rin";
+  const r=el("p","rin");
   if(note){r.textContent=note;o.appendChild(r);return}
   const raw=BEBAN+k.u*k.f.t;
   r.textContent="Rincian: beban "+rp(BEBAN)+" + "+k.u+" m³ × "+rp(k.f.t)+" = "+rp(raw)+(k.tot>raw?". Tagihan minimal "+rp(k.f.m)+".":".")+(k.t?" Dicatat "+k.t+".":"");
