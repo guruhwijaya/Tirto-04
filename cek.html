@@ -228,7 +228,7 @@ function doCari(){
   else if(b.length)status("Ketuk salah satu nama di bawah");
 }
 function choose(no){
-  sel=no;ls.s("cek_last",String(no));
+  sel=no;
   $("#q").value="";$("#res").textContent="";
   $("#q-wrap").classList.add("hide");$("#sel").classList.remove("hide");
   $("#seln").textContent="No "+no+" · "+N[no-1];
@@ -441,7 +441,7 @@ async function boot(){
   status("Memuat daftar konsumen...");
   try{applyCust(await gget("_cust"));ready=true;status("")}
   catch(e){ready=true;status("Daftar konsumen terbaru gagal dimuat ("+(e&&e.message||"error")+"). Memakai daftar bawaan.","err")}
-  const last=+ls.g("cek_last");if(last>=1&&last<=N.length&&!DEL.has(last))choose(last);
+  try{localStorage.removeItem("cek_last")}catch(e){}
 }
 /* ===== Cuaca real-time: BMKG (utama) + Open-Meteo (matahari terbit/terbenam & cadangan) ===== */
 const HOME={lat:-7.89,lon:112.53,name:"Junrejo, Batu"};
