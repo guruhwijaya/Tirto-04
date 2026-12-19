@@ -74,6 +74,7 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 .yt td{font-size:14px;text-align:right;padding:6px 8px;border-bottom:1px solid #ddd;white-space:nowrap}.yt td.na{color:#888}
 .yt tfoot td{font-weight:700;border-top:2px solid #000;border-bottom:0;font-size:15px}
 .rin{margin:10px 2px 0;font-size:13px;color:var(--mut)}
+.rin.w{display:flex;gap:8px;align-items:flex-start;background:#fff4d6;border:1px solid #e0a800;border-radius:10px;padding:10px 12px;color:#5c4400;font-size:14px;line-height:1.4}.rin.w b{font-size:16px;line-height:1}
 .msg{text-align:center;padding:18px 8px;color:var(--mut)}.msg b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
 .sp{display:inline-block;width:18px;height:18px;border:3px solid rgba(10,42,102,.2);border-top-color:var(--ac);border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -253,7 +254,7 @@ async function lookup(){
     if(REQUIRE_LOCK){
       if(LOCK===null||Date.now()-LOCK.t>3e5){const l=await gget("_lock");LOCK={t:Date.now(),v:l&&typeof l==="object"?l:{}}}
       if(me!==seq)return;
-      if(!LOCK.v[y+"_"+m]){blank("Tagihan "+B[m]+" "+y+" belum tersedia. Tagihan tampil setelah pencatatan meter selesai dan diperiksa petugas. Coba lagi nanti atau pilih bulan lain.");return}
+      if(!LOCK.v[y+"_"+m]){blank("Tagihan "+B[m]+" "+y+" belum bisa ditampilkan. Tagihan baru tayang setelah pencatatan meter SELURUH pelanggan bulan ini tuntas dan sudah dikunci oleh petugas. Coba cek lagi beberapa hari ke depan, atau pilih bulan sebelumnya untuk tagihan yang sudah tersedia.");return}
     }
     const [c,p]=await Promise.all([gget(no+"_"+y+"_"+m),gget(no+"_"+py+"_"+pm)]);
     if(me!==seq)return;
@@ -290,8 +291,8 @@ function render(k,note){
   const tt=el("div","ktt");tt.append(el("span","","Total Tagihan"),el("b","",k.tot==null?"-":rp(k.tot)));card.appendChild(tt);
   card.appendChild(el("div","kf","Untuk komplain, langsung ke Pak Tari"));
   o.appendChild(card);
+  if(note){const r=el("div","rin w");r.append(el("b","","⚠"),el("span","",note));o.appendChild(r);addYr(o,k);return}
   const r=el("p","rin");
-  if(note){r.textContent=note;o.appendChild(r);addYr(o,k);return}
   const raw=BEBAN+k.u*k.f.t;
   r.textContent="Rincian: beban "+rp(BEBAN)+" + "+k.u+" m³ × "+rp(k.f.t)+" = "+rp(raw)+(k.tot>raw?". Tagihan minimal "+rp(k.f.m)+".":".")+(k.t?" Dicatat "+k.t+".":"");
   o.appendChild(r);addYr(o,k);
