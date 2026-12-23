@@ -169,8 +169,12 @@ function track(type,x){
 }
 /* --- baca data (aksi get) --- */
 async function gget(key){
+  try{return await gget1(key,25000)}
+  catch(e){if(!/terlalu lama|terhubung/.test(e.message))throw e;return gget1(key,45000)}
+}
+async function gget1(key,ms){
   const hit=cache.get(key);if(hit&&Date.now()-hit.t<6e4)return hit.v;
-  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),ms);
   let r,x;
   try{r=await fetch(GS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:TOKEN,action:"get",key}),signal:ac.signal});x=await r.text()}
   catch(e){throw new Error(e&&e.name==="AbortError"?"Koneksi terlalu lama":"Tidak bisa terhubung")}

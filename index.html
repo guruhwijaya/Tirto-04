@@ -137,7 +137,8 @@ details.ex{margin-top:14px}details.ex>summary{cursor:pointer;font-weight:600;pad
  <div class="row"><input id="rkp" type="password" inputmode="numeric" autocomplete="off" placeholder="Only SAMGUR" aria-label="PIN rekap"><button class="btn p" id="rkb" style="flex:0 0 104px">Buka</button></div>
  <p class="info err" id="rke"></p>
  <div class="cp">©SAMGUR</div></div>
-<div class="lc rk"><a class="btn p" id="cekb" href="cek.html">Cek Tagihan</a></div>
+<div class="lc rk"><a class="btn p" id="cekb" href="cek.html" onclick="this.textContent='Membuka…'">Cek Tagihan</a></div>
+<script>addEventListener('pageshow',function(){document.getElementById('cekb').textContent='Cek Tagihan'})</script>
 </div></div>
 <div id="app" class="hide"><div id="toast" class="toast" role="status" aria-live="polite"></div>
  <header><div class="hl"><img class="lgo hg" alt="Logo Tirto 04"><h1>Tirto Utomo Junrejo 04</h1></div><button class="btn" id="out" style="flex:0 0 auto">Keluar</button></header>
