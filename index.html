@@ -305,6 +305,10 @@ async function gs(a,p){if(qBlk()){const eb=new Error("kuota dijeda");eb.qb=1;thr
 async function upl(k,d){return (await gs("upload",{key:k,data:d})).url}
 async function rpush(k,v){await gs("put",{key:k,data:v})}
 async function rdel(k){await gs("del",{key:k})}
+/* Kirim sekaligus (50 per kiriman) untuk catatan tanpa foto baru. Jika Apps Script belum mendukung, loop biasa mengirim satu per satu. */
+async function bpush(){const it=[];for(const k of jl("dirty")){const o=await get(k);if(o&&!(o.p&&String(o.p).startsWith("data:")))it.push([k,o])}
+ for(let i=0;i<it.length;i+=50){const part=it.slice(i,i+50);try{await gs("putmany",{items:part.map(([key,data])=>({key,data}))})}catch(e){if(e instanceof TypeError||(e&&e.qb))throw e;return}
+  for(const[k,o]of part)if(JSON.stringify(await get(k))===JSON.stringify(o))mark(k,false);syd()}}
 async function lall(){const m=new Map();if(db){try{const s=db.transaction("r").objectStore("r"),[k,v]=await Promise.all([rq(s.getAllKeys()),rq(s.getAll())]);k.forEach((x,i)=>m.set(x,v[i]))}catch(e){}}else mem.forEach((v,k)=>m.set(k,v));return m}
 const fmtT=iso=>{const d=new Date(iso);if(isNaN(d))return"";const t=d.toTimeString().slice(0,5),a=new Date(),dd=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()),g=Math.round((dd(a)-dd(d))/864e5);return g===0?"hari ini "+t:g===1?"kemarin "+t:d.getDate()+" "+B[d.getMonth()].slice(0,3)+" "+t};
 let ERR={},SYTOP="";
@@ -322,6 +326,7 @@ async function sync(full){if(busy){again=true;return}if(qBlk()){st("","off");fbR
   if(!ls.g("migrated","")){const a=await lall();js("dirty",[...new Set([...jl("dirty"),...a.keys()])]);ls.s("migrated","1")}
   let bad=0,lastErr="";const nt=e=>{if(e instanceof TypeError||(e&&e.qb))throw e};
   for(const k of jl("pdel")){try{await rdel(k);js("pdel",jl("pdel").filter(x=>x!==k))}catch(e){nt(e);bad++;ERR[k]=String(e.message||e);lastErr=k+": "+(e.message||e)}}
+  await bpush();
   for(const k of jl("dirty")){try{const o=await get(k);let v=o;
    if(!o){mark(k,false);continue}
    if(o.p&&String(o.p).startsWith("data:"))v=Object.assign({},o,{p:await upl(k,o.p)});
@@ -781,7 +786,7 @@ $("#jics").onclick=()=>{const t=new Date(),pad=n=>String(n).padStart(2,"0"),ev=(
   return["BEGIN:VEVENT","UID:"+id+"@tirto04","DTSTAMP:"+t.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART:"+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+"T080000","DURATION:PT30M","RRULE:FREQ=MONTHLY;BYMONTHDAY="+day,"SUMMARY:"+tt,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+tt,"TRIGGER:PT0S","END:VALARM","END:VEVENT"].join("\r\n")};
  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Tirto04//ID","CALSCALE:GREGORIAN",ev("catat","Tirto 04: saatnya catat meter",JD.cs),ev("tagih","Tirto 04: saatnya menagih",JD.ts),"END:VCALENDAR"].join("\r\n");
  dlFile(new File([ics],"pengingat-tirto04.ics",{type:"text/calendar"}));$("#jdi").className="info ok";$("#jdi").textContent="Buka file yang terunduh, lalu pilih Simpan/Tambahkan ke Kalender. Pengingat berulang tiap bulan jam 08.00."};
-async function loadExtra(){await loadMaxu();let c=await get("_cust");if(!c){const e=await get("_extra");c={ren:{},del:[],ext:e||[]}}CU=c;c.ext=c.ext.filter(x=>x!=="AGUNG RT.03");c.tar=c.tar||{};c.base=c.base||{};
+async function loadExtra(){await loadMaxu();let c=await get("_cust");if(!c){const e=await get("_extra");c={ren:{},del:[],ext:e||[]}}CU=c;c.ext=c.ext.filter(x=>String(x).replace(/\s/g,"").toUpperCase()!=="AGUNGRT.03");c.tar=c.tar||{};c.base=c.base||{};
  N.length=0;N0.forEach(x=>N.push(x));c.ext.forEach(x=>N.push(x));Object.keys(c.ren).forEach(k=>{if(N[k-1]!==undefined)N[k-1]=c.ren[k]});DEL=new Set(c.del);
  rebuild();afilter();renderCust()}
 async function saveCust(){await put("_cust",CU);await loadExtra()}
