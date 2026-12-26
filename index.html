@@ -902,7 +902,7 @@ async function fbCall(path,body){const c=FBC();if(!c)throw new Error("Firebase b
  for(let t=0;t<2;t++){const id=await fbTok(c),r=await fetch("https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(c.projectId)+"/databases/(default)/documents"+path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id},body:JSON.stringify(body)});let j=null;try{j=await r.json()}catch(e){}
   if(r.ok)return j;if(r.status===401&&t===0){ls.s("fbauth","null");continue}
   const m=j&&(j.error?j.error.message:(j[0]&&j[0].error&&j[0].error.message));throw new Error(m||"HTTP "+r.status)}}
-function fbStrip(o){return o&&typeof o==="object"&&typeof o.p==="string"&&o.p.indexOf("data:")===0&&o.p.length>8e5?Object.assign({},o,{p:""}):o}
+function fbStrip(o){return o&&typeof o==="object"&&typeof o.p==="string"&&o.p.indexOf("data:")===0?Object.assign({},o,{p:""}):o}
 async function fbPush(){const q=fbQ(),ks=Object.keys(q);if(!ks.length)return 0;const c=FBC(),base="projects/"+c.projectId+"/databases/(default)/documents/r/";
  for(let i=0;i<ks.length;i+=100){const part=ks.slice(i,i+100),w=[];
   for(const k of part){let d=!q[k],v="";if(!d){const o=await get(k);if(o==null)d=true;else v=JSON.stringify(fbStrip(o))}
