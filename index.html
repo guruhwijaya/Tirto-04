@@ -306,9 +306,9 @@ async function upl(k,d){return (await gs("upload",{key:k,data:d})).url}
 async function rpush(k,v){await gs("put",{key:k,data:v})}
 async function rdel(k){await gs("del",{key:k})}
 /* Kirim sekaligus (50 per kiriman) untuk catatan tanpa foto baru. Jika Apps Script belum mendukung, loop biasa mengirim satu per satu. */
-async function bpush(){const it=[];for(const k of jl("dirty")){const o=await get(k);if(o&&!(o.p&&String(o.p).startsWith("data:")))it.push([k,o])}
- for(let i=0;i<it.length;i+=50){const part=it.slice(i,i+50);try{await gs("putmany",{items:part.map(([key,data])=>({key,data}))})}catch(e){if(e instanceof TypeError||(e&&e.qb))throw e;return}
-  for(const[k,o]of part)if(JSON.stringify(await get(k))===JSON.stringify(o))mark(k,false);syd()}}
+async function bpush(){for(let n=0;n<40;n++){const part=[];for(const k of jl("dirty")){const o=await get(k);if(o&&!(o.p&&String(o.p).startsWith("data:"))){part.push([k,o]);if(part.length===50)break}}
+ if(!part.length)return;try{await gs("putmany",{items:part.map(([key,data])=>({key,data}))})}catch(e){if(e instanceof TypeError||(e&&e.qb))throw e;return}
+ for(const[k,o]of part)if(JSON.stringify(await get(k))===JSON.stringify(o))mark(k,false);syd()}}
 async function lall(){const m=new Map();if(db){try{const s=db.transaction("r").objectStore("r"),[k,v]=await Promise.all([rq(s.getAllKeys()),rq(s.getAll())]);k.forEach((x,i)=>m.set(x,v[i]))}catch(e){}}else mem.forEach((v,k)=>m.set(k,v));return m}
 const fmtT=iso=>{const d=new Date(iso);if(isNaN(d))return"";const t=d.toTimeString().slice(0,5),a=new Date(),dd=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()),g=Math.round((dd(a)-dd(d))/864e5);return g===0?"hari ini "+t:g===1?"kemarin "+t:d.getDate()+" "+B[d.getMonth()].slice(0,3)+" "+t};
 let ERR={},SYTOP="";
