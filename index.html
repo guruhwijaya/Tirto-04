@@ -165,7 +165,7 @@ g.addEventListener("contextmenu",function(e){e.preventDefault()})})()</script>
 <script>addEventListener('pageshow',function(){document.getElementById('cekb').textContent='Cek Tagihan'})</script>
 </div></div>
 <div id="app" class="hide"><div id="toast" class="toast" role="status" aria-live="polite"></div>
- <header><div class="hl"><img class="lgo hg" alt="Logo Tirto 04"><h1>Tirto Utomo Junrejo 04</h1></div><button class="btn" id="out" style="flex:0 0 auto">Keluar</button></header>
+ <header><div class="hl"><img class="lgo hg" alt="Logo Tirto 04"><h1>Tirto Utomo Junrejo 04</h1><span id="own" class="hide" style="background:#facc15;color:#111;font-weight:800;font-size:12px;padding:3px 8px;border-radius:999px;margin-left:6px">👑 OWNER</span></div><button class="btn" id="out" style="flex:0 0 auto">Keluar</button></header>
  <nav><button data-v="catat" class="on">Catat</button><button data-v="album">Album</button><button data-v="prog">Progres</button><button data-v="admin" id="na" class="hide">Admin</button></nav>
  <div class="syw"><p class="info sy run" id="sy" style="margin:0;font-size:13px;cursor:pointer"><i class="sd"></i><span class="st"><span class="t">Menyiapkan...</span></span></p><button type="button" class="syb hide" id="syb">Detail</button></div><div class="syp hide" id="syp"></div>
  <section id="v-catat">
@@ -219,7 +219,7 @@ g.addEventListener("contextmenu",function(e){e.preventDefault()})})()</script>
   <p class="info" id="am3"></p>
   <label class="btn" style="display:block;margin:10px 0 0;text-align:center">Pulihkan dari cadangan<input id="im2" type="file" accept=".json,.txt,application/json,text/plain" class="hide"></label></details>
  </section>
- <section id="v-admin" class="hide"><details id="rw" style="margin-bottom:12px"><summary><b>Riwayat pencatat</b></summary><div id="rwl" style="max-height:420px;overflow:auto"></div></details><details id="vs" style="margin-bottom:12px"><summary><b>Riwayat pengunjung</b></summary><div id="vsl" style="max-height:420px;overflow:auto"></div></details>
+ <section id="v-admin" class="hide"><details style="margin-bottom:12px"><summary><b>Reset titik meteran</b></summary><p>Pakai jika titik awal salah atau meteran dipindah.</p><input id="rlno" type="number" min="1" placeholder="Nomor konsumen"><button type="button" class="btn" id="rlbt">Reset titik</button></details><details style="margin-bottom:12px"><summary><b>👑 Akun mandiri (rahasia)</b></summary><p>File tetap di Google Drive. Hanya akun Google yang diberi izin yang bisa membukanya.</p><button type="button" class="btn p" id="akbuka">Buka di Google Drive</button><input id="aklink" type="url" placeholder="Tempel link file Drive" style="margin-top:8px"><button type="button" class="btn" id="aksimpan">Simpan link di HP ini</button></details><details id="rw" style="margin-bottom:12px"><summary><b>Riwayat pencatat</b></summary><div id="rwl" style="max-height:420px;overflow:auto"></div></details><details id="vs" style="margin-bottom:12px"><summary><b>Riwayat pengunjung</b></summary><div id="vsl" style="max-height:420px;overflow:auto"></div></details>
   <label>PIN petugas baru</label><input id="pp" type="password" inputmode="numeric" placeholder="Kosongkan jika tidak diubah">
   <label>PIN admin baru</label><input id="pa" type="password" inputmode="numeric" placeholder="Kosongkan jika tidak diubah">
   <label>PIN rekap baru</label><input id="prk" type="password" inputmode="numeric" placeholder="Kosongkan jika tidak diubah (belum diisi = rekap memakai PIN admin)">
@@ -389,7 +389,7 @@ const opts=(el,list,ph)=>{el.innerHTML=(ph?'<option value="">'+ph+'</option>':''
 const NN=N.map((t,i)=>(i+1)+". "+t);opts($("#nm"),NN,"Pilih nama konsumen");opts($("#an"),NN,"Pilih nama konsumen");opts($("#bl"),B);opts($("#pm"),B);
 $("#bl").value=now.getMonth();
 $("#tg").value=String(now.getDate()).padStart(2,"0")+"/"+String(now.getMonth()+1).padStart(2,"0")+"/"+now.getFullYear();
-function enter(r){role=r;document.querySelectorAll("nav [data-v=album],nav [data-v=prog]").forEach(b=>b.classList.remove("hide"));document.querySelector("#v-prog details.ex").classList.toggle("hide",r!=="admin");$("#hub").classList.toggle("hide",r==="admin");sync();devPing(r);$("#login").classList.add("hide");$("#app").classList.remove("hide");$("#na").classList.toggle("hide",r!=="admin");$("#nofw").classList.toggle("hide",r!=="admin");$("#edw").classList.toggle("hide",r!=="admin");$("#ed").checked=false;$("#nof").checked=false;$("#pc").classList.remove("hide");rebuild();$("#lp").value="";$("#le").textContent=""}
+function enter(r){role=r;$("#own").classList.toggle("hide",r!=="admin");document.querySelectorAll("nav [data-v=album],nav [data-v=prog]").forEach(b=>b.classList.remove("hide"));document.querySelector("#v-prog details.ex").classList.toggle("hide",r!=="admin");$("#hub").classList.toggle("hide",r==="admin");sync();devPing(r);$("#login").classList.add("hide");$("#app").classList.remove("hide");$("#na").classList.toggle("hide",r!=="admin");$("#nofw").classList.toggle("hide",r!=="admin");$("#edw").classList.toggle("hide",r!=="admin");$("#ed").checked=false;$("#nof").checked=false;$("#pc").classList.remove("hide");rebuild();$("#lp").value="";$("#le").textContent=""}
 const hx=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 async function hp(pin,salt){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);return hx(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(salt),iterations:100000},k,256))}
 async function mkpin(pin){const s=hx(crypto.getRandomValues(new Uint8Array(8)));return{s,h:await hp(pin,s)}}
@@ -413,7 +413,7 @@ $("#rkb").onclick=async()=>{const v=$("#rkp").value,e=$("#rke");
   if(!ok){e.textContent="PIN salah. Coba lagi.";return}
   e.textContent="";$("#rkp").value="";ls.s("rekap_ok",String(Date.now()));location.href=REKAP_URL};
 $("#rkp").onkeydown=ev=>{if(ev.key==="Enter")$("#rkb").click()};
-$("#out").onclick=()=>{try{localStorage.removeItem("sesi")}catch(e){}role=null;$("#ed").checked=false;$("#edw").classList.add("hide");$("#nof").checked=false;$("#nofw").classList.add("hide");$("#pc").classList.remove("hide");$("#big").style.display="none";$("#app").classList.add("hide");$("#login").classList.remove("hide");show("catat",1)};
+$("#out").onclick=()=>{try{localStorage.removeItem("sesi")}catch(e){}role=null;$("#own").classList.add("hide");$("#ed").checked=false;$("#edw").classList.add("hide");$("#nof").checked=false;$("#nofw").classList.add("hide");$("#pc").classList.remove("hide");$("#big").style.display="none";$("#app").classList.add("hide");$("#login").classList.remove("hide");show("catat",1)};
 let CV="catat";function show(v,np){if(!np&&v!==CV){try{history.pushState({v:v},"")}catch(e){}}CV=v;if(v==="catat")rebuild();if(v==="admin"){setTimeout(devRender,0);fbUI(1);$("#mx").value=MAXU;jdFill()}["catat","album","prog","admin"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="album")album();if(v==="prog")prog();if(v==="admin")count()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 async function info(){const i=$("#nm").value;$("#no").value=i===""?"":+i+1;const el=$("#inf"),mh=$("#mh");el.className="info";mh.textContent="";
@@ -429,9 +429,16 @@ $("#pl").onclick=()=>{$("#am").value=(+$("#am").value||0)+1;info()};
 let PL=null,PT=null,TT=0;
 function toast(t){const e=$("#toast");e.textContent="";const c=document.createElement("b");c.textContent="✓";e.append(c,document.createTextNode(t));e.classList.add("on");try{navigator.vibrate&&navigator.vibrate(40)}catch(x){}clearTimeout(TT);TT=setTimeout(()=>e.classList.remove("on"),2600)}
 let LOCERR="";
+/* Kunci lokasi per meteran: titik acuan = catatan pertama yang akurat */
+const RAD=40,AKMAX=50;
+const jarak=(a,b)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(b.la-a.la)/2)**2+Math.cos(r(a.la))*Math.cos(r(b.la))*Math.sin(r(b.lo-a.lo)/2)**2;return Math.round(12742000*Math.asin(Math.sqrt(h)))};
+async function cekLokasi(id,g){if(!g)throw Error("Lokasi wajib aktif. Nyalakan GPS, izinkan lokasi, lalu coba lagi.");
+if(!(g.ac<=AKMAX))throw Error(`Lokasi belum akurat (±${g.ac} m, maksimal ${AKMAX} m). Ke tempat terbuka lalu coba lagi.`);
+const t=await get("_loc_"+id);if(!t||t.la==null)return{baru:true,jr:0};
+const jr=jarak(t,g);if(jr>RAD+Math.min(g.ac,30))throw Error(`Anda ${jr} m dari titik meteran ini. Catat di lokasi meteran, atau hubungi admin.`);return{baru:false,jr}}
 function getLoc(){return new Promise(ok=>{LOCERR="browser tidak mendukung lokasi";if(!navigator.geolocation)return ok(null);
  const go=(hi,to,age,next)=>{try{navigator.geolocation.getCurrentPosition(p=>{LOCERR="";ok({la:+p.coords.latitude.toFixed(6),lo:+p.coords.longitude.toFixed(6),ac:Math.round(p.coords.accuracy)})},e=>{LOCERR=e.code===1?"izin ditolak (cek izin situs dan Brave)":e.code===3?"sinyal lokasi terlalu lama":"lokasi tidak tersedia (GPS mati?)";if(e.code!==1&&next)next();else ok(null)},{enableHighAccuracy:hi,timeout:to,maximumAge:age})}catch(x){ok(null)}};
- go(true,10000,60000,()=>go(false,8000,300000))})}
+ go(true,10000,0,()=>go(false,8000,30000))})}
 $("#ft").onchange=e=>{const f=e.target.files[0];if(!f)return;PT=tNow();PL=getLoc();{const ms=$("#ms");ms.className="info";ms.textContent="📍 Mencari lokasi...";PL.then(g=>{ms.className=g?"info ok":"info err";ms.textContent=g?"📍 Lokasi didapat (±"+g.ac+" m)":"📍 Lokasi gagal: "+LOCERR})}const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);photo=c.toDataURL("image/jpeg",.5);$("#pv").src=photo;$("#pv").classList.remove("hide");$("#ph").classList.add("hide");$("#pr").classList.remove("hide")};im.src=r.result};r.readAsDataURL(f)};
 $("#ed").onchange=()=>{$("#nm").value="";$("#am").value="";$("#ms").textContent="";rebuild()};
 $("#nm").addEventListener("change",async()=>{if(!($("#ed").checked&&role==="admin"))return;const i=$("#nm").value;if(i==="")return;const m=+$("#bl").value,r=await get(key(+i+1,yearFor(m),m));if(r&&typeof r==="object"){$("#am").value=r.a;const ms=$("#ms");ms.className="info";ms.textContent="Mengedit catatan yang sudah ada"+(r.p?". Foto lama dipertahankan kalau tidak memotret ulang.":" (tanpa foto).");info()}});
@@ -464,9 +471,10 @@ $("#sv").onclick=async()=>{const ms=$("#ms"),i=$("#nm").value,a=$("#am").value;m
  if(w&&ms.dataset.wr!==k+":"+a){ms.dataset.wr=k+":"+a;ms.className="info err";ms.textContent="⚠ "+w+" Periksa lagi angka dan foto. Ketuk Simpan lagi jika memang benar.";return}ms.dataset.wr="";
  if(role!=="admin"){const q=await prevR(+i+1,y,m);if(!await yakin(`No ${+i+1} - ${N[i]}\n${B[m]} ${y}\nAngka meter: ${a}`+(q!=null?`\nBulan lalu: ${q}, pakai ${+a-q} m³`:""))){ms.textContent="Belum disimpan.";return}if($("#nm").value!==i||$("#am").value!==a||await get(k)){ms.textContent="Data berubah. Periksa lagi.";return}}
   ms.className="info";ms.textContent="Mengambil lokasi...";const g=PL?await Promise.race([PL,new Promise(r=>setTimeout(()=>r(null),19000))]):null,tm=PT||new Date();
+ let lk=null;if(role!=="admin"){try{lk=await cekLokasi(+i+1,g)}catch(e){ms.className="info err";ms.textContent=e.message;PL=getLoc();return}}
  const pv0=await prevR(+i+1,y,m),f0=tf(+i+1),u0=pv0==null?null:+a-pv0,tg0=u0==null||u0<0?null:bil(+i+1,u0,f0);
  const kp=!photo&&ex0,pf=photo?addExif(photo,tm,g):(ex0&&ex0.p)||"",dv=kp?ex0.dv:await getDevice(),net=kp?ex0.net:await getNet();
-  await put(k,{ts:kp?ex0.ts:tm.toISOString(),srv:kp?ex0.srv:SRV,dv,net,mandiri:ex0&&ex0.mandiri,hid:ex0&&ex0.hid,oc:ex0&&ex0.oc,a:+a,t:kp?ex0.t:$("#tg").value,j:kp?ex0.j:String(tm.getHours()).padStart(2,"0")+":"+String(tm.getMinutes()).padStart(2,"0"),g:kp?ex0.g:g,tr:f0?f0.t:null,mn:f0?f0.m:null,u:u0,tg:tg0,p:pf,nf:pf?0:1,kb:photo?Math.round((photo.length-23)*.75/1024):(ex0&&ex0.kb)||0});PL=PT=null;
+  await put(k,{ts:kp?ex0.ts:tm.toISOString(),srv:kp?ex0.srv:SRV,dv,net,mandiri:ex0&&ex0.mandiri,hid:ex0&&ex0.hid,oc:ex0&&ex0.oc,a:+a,t:kp?ex0.t:$("#tg").value,j:kp?ex0.j:String(tm.getHours()).padStart(2,"0")+":"+String(tm.getMinutes()).padStart(2,"0"),g:kp?ex0.g:g,jr:kp?ex0.jr:lk&&lk.jr,tr:f0?f0.t:null,mn:f0?f0.m:null,u:u0,tg:tg0,p:pf,nf:pf?0:1,kb:photo?Math.round((photo.length-23)*.75/1024):(ex0&&ex0.kb)||0});if(lk&&lk.baru)await put("_loc_"+(+i+1),{...g,at:tm.toISOString()});PL=PT=null;
  ms.className="info ok";toast("Tersimpan: "+N[i]+(tg0!=null?" · "+rp(tg0):""));ms.textContent="Tersimpan: "+N[i]+", "+B[m]+" "+y+"."+(tg0!=null?" Tagihan "+rp(tg0)+".":"")+(g?" Lokasi tercatat.":" Lokasi tidak tersedia (izinkan lokasi di browser).");
  photo=null;$("#nof").checked=false;$("#pc").classList.remove("hide");$("#pv").classList.add("hide");$("#pr").classList.add("hide");$("#ph").classList.remove("hide");$("#ft").value="";$("#am").value="";$("#nm").value="";$("#sq").value="";await rebuild();info()};
 let AT=0,AY0=0,AY1=0,ALB=null,ABM=-1,BTK=0;
@@ -924,7 +932,7 @@ async function devRender(){const box=$("#dvl");if(!box)return;const L=await lall
  $("#dvs").textContent=A.length?on_.length+' perangkat online dari '+A.length+' tercatat. "Dibuka" dihitung tiap masuk atau kembali ke aplikasi setelah lebih dari 5 menit. 🟢 = sedang membuka aplikasi. Ketuk "Nama" untuk memberi nama HP.':"Belum ada perangkat yang tercatat.";
  box.innerHTML=shown.map(([k,v])=>{const on=isOn(k,v),d=[v.m,v.b,v.o,v.s].filter(Boolean).join(" · "),h=(v.op||[]).slice().reverse().map(x=>"<div>"+esc(devT(x))+"</div>").join("");
   return '<div style="padding:10px 12px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+(on?"🟢 ":"⚪ ")+esc(nm[k]||"HP belum diberi nama")+(k===me?" (HP ini)":"")+'</b><button class="btn" data-dn="'+esc(k)+'" style="flex:0 0 auto;padding:6px 12px">Nama</button></div>'
-  +'<p class="info" style="margin:4px 0 0">'+esc(d)+" · peran "+(v.r==="admin"?"admin":"petugas")+'</p><p class="info" style="margin:2px 0 0">'+(on?'<b style="color:#16a34a">Sedang membuka aplikasi</b>':"Terakhir aktif: "+esc(devT(v.l))+" ("+devAgo(v.l)+")")+'</p><p class="info" style="margin:2px 0 0">Dibuka '+(v.n||1)+"× · sejak "+esc(devT(v.f))+'</p>'
+  +'<p class="info" style="margin:4px 0 0">'+esc(d)+" · peran "+(v.r==="admin"?"👑 OWNER":"petugas")+'</p><p class="info" style="margin:2px 0 0">'+(on?'<b style="color:#16a34a">Sedang membuka aplikasi</b>':"Terakhir aktif: "+esc(devT(v.l))+" ("+devAgo(v.l)+")")+'</p><p class="info" style="margin:2px 0 0">Dibuka '+(v.n||1)+"× · sejak "+esc(devT(v.f))+'</p>'
   +'<details style="margin-top:4px"><summary class="info" style="cursor:pointer">Riwayat waktu buka</summary><div class="info" style="margin:4px 0">'+h+'</div><button class="btn dng" data-dx="'+esc(k)+'" style="padding:6px 12px">Hapus dari daftar</button></details></div>'}).join("")||'<p class="info" style="padding:10px 12px;margin:0">Tidak ada perangkat online.</p>'}
 async function devName(k){const m=Object.assign({},(await get("_devnames"))||{}),v=prompt("Nama HP atau petugas (kosongkan untuk menghapus nama):",m[k]||"");if(v===null)return;const n=v.trim().slice(0,40);if(n)m[k]=n;else delete m[k];await put("_devnames",m);devRender()}
 $("#dvl").addEventListener("click",async e=>{const n=e.target.closest("[data-dn]"),x=e.target.closest("[data-dx]");if(n)devName(n.dataset.dn);else if(x&&confirm("Hapus catatan perangkat ini dari daftar? Akan muncul lagi jika HP itu membuka aplikasi.")){await del(x.dataset.dx);devRender()}});
@@ -1002,17 +1010,26 @@ const _s=ls.g("sesi","");if(_s==="petugas"||_s==="admin")enter(_s);
 </script><script>
 const rtOf=n=>n<=48?"RT 1":n<=127?"RT 2":n>=188&&n<=196?"RT 2 (seberang sungai)":"RT 3";
 let DEVS=null;
+/* Link hanya tersimpan di HP ini: tidak ikut kode dan tidak disinkronkan */
+const akOk=u=>/^https:\/\/(drive|docs)\.google\.com\//.test(u);
+$("#aksimpan").onclick=()=>{const u=$("#aklink").value.trim();if(role!=="admin"||!akOk(u))return toast("Tempel link Google Drive yang benar.");ls.s("aklink",u);$("#aklink").value="";toast("Link disimpan di HP ini.")};
+$("#akbuka").onclick=()=>{const u=ls.g("aklink","");if(role!=="admin"||!akOk(u))return toast("Belum ada link. Tempel dan simpan dulu.");window.open(u,"_blank","noopener")};
+$("#rlbt").onclick=async()=>{const n=+$("#rlno").value;if(role!=="admin"||!(n>0))return toast("Isi nomor konsumen.");await put("_loc_"+n,{});toast("Titik meteran No "+n+" direset.")};
 $("#vs").addEventListener("toggle",async()=>{const box=$("#vsl");if(!$("#vs").open||role!=="admin")return;box.textContent="Memuat...";
 if(!DEVS){try{DEVS=await(await fetch("devices.json")).json()}catch(e){}}
 const L=[...await lall()].filter(([k,r])=>/^_v_\d+$/.test(k)&&r&&r.d).sort((a,b)=>String(b[1].last).localeCompare(String(a[1].last)));box.textContent=L.length?"":"Belum ada kunjungan.";
 const w=t=>new Date(t).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"});
-for(const[k,r]of L){const no=+k.slice(3),el=document.createElement("div");el.style.cssText="padding:10px;border-bottom:1px solid var(--line);white-space:pre-line;font-size:14px";
-el.textContent=`${N[no-1]||"-"} (No ${no}, ${rtOf(no)}) · ${r.n}x\nTerakhir ${w(r.last)}`+Object.values(r.d).sort((a,b)=>String(b.last).localeCompare(String(a.last))).map(x=>{const d=x.dv||{},n=x.net||{};return`\n• ${x.hid?x.hid+" · ":""}${d.m?(DEVS&&Object.hasOwn(DEVS,d.m)?DEVS[d.m]:d.m):"HP tidak terbaca"}, ${d.os||"-"}, ${d.br||"-"} · ${[n.isp,n.type,n.city].filter(Boolean).join(", ")||"internet tidak terbaca"} · ${x.n}x`}).join("");box.append(el)}});
+for(const[k,r]of L){const no=+k.slice(3),el=document.createElement("div");el.style.cssText="padding:10px;margin-bottom:10px;border:2px solid var(--line);border-radius:10px;white-space:pre-line;font-size:14px";
+el.textContent=`${N[no-1]||"-"} (No ${no}, ${rtOf(no)}) · ${r.n}x\nTerakhir ${w(r.last)}`;
+for(const x of Object.values(r.d).sort((a,b)=>String(b.last).localeCompare(String(a.last)))){const d=x.dv||{},n=x.net||{},nm=d.m&&DEVS&&Object.hasOwn(DEVS,d.m)?DEVS[d.m]:"";
+el.append(`\n━━━━━━━━━━━━━━\n• ${nm?`${nm} (${d.m})`:d.m||"HP tidak terbaca"}${x.hid?" · "+x.hid:""}\n  ${d.os||"-"} · Browser: ${d.br||"tidak terbaca"}\n  Jaringan: ${[n.isp,n.type].filter(Boolean).join(", ")||"tidak terbaca"}\n  Lokasi: `);
+if(x.g){const l=document.createElement("a");l.href=`https://www.google.com/maps?q=${Number(x.g.la)},${Number(x.g.lo)}`;l.target="_blank";l.rel="noopener";l.textContent=`${x.g.la}, ${x.g.lo} (±${x.g.ac} m)`;el.append(l)}else el.append(n.city?n.city+" (perkiraan dari IP)":"tidak ada");
+el.append(` · ${x.n}x`)}box.append(el)}});
 $("#rw").addEventListener("toggle",async()=>{const box=$("#rwl");if(!$("#rw").open||role!=="admin")return;box.textContent="Memuat...";
 if(!DEVS){try{DEVS=await(await fetch("devices.json")).json()}catch(e){}}
 const ALL=[...await lall()].filter(([k,r])=>/^\d+_\d{4}_\d+$/.test(k)&&r),HPS={};for(const[k,r]of ALL)if(r.hid)(HPS[r.hid]=HPS[r.hid]||new Set()).add(parseInt(k));const L=ALL.sort((a,b)=>String(b[1].ts||"").localeCompare(String(a[1].ts||""))).slice(0,100);box.textContent=L.length?"":"Belum ada catatan.";
 const brand=m=>/^(SM|GT)-/.test(m)?"Samsung ":/^RMX/.test(m)?"Realme ":/^CPH/.test(m)?"OPPO ":/^V\d{4}/.test(m)?"vivo ":"";
-for(const[k,r]of L){const[no,y,m]=k.split("_").map(Number),d=r.dv||{},n=r.net||{},el=document.createElement("div");el.style.cssText="padding:10px;border-bottom:1px solid var(--line);white-space:pre-line;font-size:14px";
+for(const[k,r]of L){const[no,y,m]=k.split("_").map(Number),d=r.dv||{},n=r.net||{},el=document.createElement("div");el.style.cssText="padding:10px;margin-bottom:10px;border:2px solid var(--line);border-radius:10px;white-space:pre-line;font-size:14px";
 const hp=d.m?(DEVS&&Object.hasOwn(DEVS,d.m)?DEVS[d.m]:brand(d.m)+d.m):"tidak terbaca";
 el.textContent=`${N[no-1]||"-"} (No ${no}, ${rtOf(no)})\n${B[m]} ${y}, ${r.mandiri?"mandiri":"petugas"}, dicatat ${r.t||"-"} ${r.j||""}${r.ts&&!r.srv?" (jam HP)":""}${r.oc!=null&&r.oc!==r.a?`\nAngka diubah: terbaca ${r.oc}, dikirim ${r.a}`:""}${r.hid?`\nTanda HP: ${r.hid}\nHP ini dipakai untuk ${HPS[r.hid].size} konsumen: No ${[...HPS[r.hid]].sort((a,b)=>a-b).slice(0,15).join(", ")}${HPS[r.hid].size>15?", ...":""}`:""}\nHP: ${hp}${d.os?", "+d.os:""}${d.br?", "+d.br:""}\nInternet: ${[n.isp,n.type,n.city].filter(Boolean).join(", ")||"tidak terbaca"}\nLokasi: `;
 if(r.g){const a=document.createElement("a");a.href=`https://www.google.com/maps?q=${Number(r.g.la)},${Number(r.g.lo)}`;a.target="_blank";a.rel="noopener";a.textContent=`${r.g.la}, ${r.g.lo} (±${r.g.ac} m)`;el.append(a)}else el.append("tidak ada");box.append(el)}});
