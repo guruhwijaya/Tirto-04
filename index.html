@@ -378,7 +378,7 @@ async function sync(full){if(busy){again=true;return}if(qBlk()){st("","off");fbR
  busy=false;if(again)sync()}
 $("#qshow").onclick=()=>qModal();
 /* Hampir realtime: ambil perubahan Firebase tiap 5 detik saat aplikasi dibuka */
-setInterval(()=>{if(!document.hidden&&navigator.onLine&&ls.g("sesi",""))fbRun(true)},5000);
+setInterval(()=>{if(!document.hidden&&navigator.onLine&&ls.g("sesi2",""))fbRun(true)},5000);
 $("#sy").onclick=()=>{if(qBlk()||(qg().ms&&qPct()>=QW*100))qModal();else sync(true)};
 window.addEventListener("online",()=>sync());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&role){sync();devPing(role)}});
@@ -401,19 +401,19 @@ $("#lb").onclick=async()=>{const r=$("#lr").value,v=$("#lp").value,le=$("#le");
  if(!PH()&&navigator.onLine){le.textContent="Memeriksa...";await pullPin()}
  const ph=PH();let ok;
  if(ph&&ph[r]){if(!crypto.subtle){le.textContent="Buka lewat link https agar PIN bisa diperiksa.";return}ok=(await hp(v,ph[r].s))===ph[r].h}
- else ok=v===ls.g("pin_"+r,r==="admin"?"9999":"1234");
+ else{le.textContent="PIN belum terambil dari server. Nyalakan internet, lalu coba lagi.";return}
  if(!ok){le.textContent="PIN salah. Coba lagi.";return}
- le.textContent="";ls.s("sesi",r);enter(r)};
+ le.textContent="";ls.s("sesi2",r);enter(r)};
 const REKAP_URL="rekap.html";
 $("#rkb").onclick=async()=>{const v=$("#rkp").value,e=$("#rke");
   if(!PH()&&navigator.onLine){e.textContent="Memeriksa...";await pullPin()}
   const ph=PH();let ok;
   if(ph&&(ph.rekap||ph.admin)){if(!crypto.subtle){e.textContent="Buka lewat link https agar PIN bisa diperiksa.";return}const x=ph.rekap||ph.admin;ok=(await hp(v,x.s))===x.h}
-  else ok=v===ls.g("pin_rekap",ls.g("pin_admin","9999"));
+  else{e.textContent="PIN belum terambil dari server. Nyalakan internet, lalu coba lagi.";return}
   if(!ok){e.textContent="PIN salah. Coba lagi.";return}
   e.textContent="";$("#rkp").value="";ls.s("rekap_ok",String(Date.now()));location.href=REKAP_URL};
 $("#rkp").onkeydown=ev=>{if(ev.key==="Enter")$("#rkb").click()};
-$("#out").onclick=()=>{try{localStorage.removeItem("sesi")}catch(e){}role=null;$("#own").classList.add("hide");$("#ed").checked=false;$("#edw").classList.add("hide");$("#nof").checked=false;$("#nofw").classList.add("hide");$("#pc").classList.remove("hide");$("#big").style.display="none";$("#app").classList.add("hide");$("#login").classList.remove("hide");show("catat",1)};
+$("#out").onclick=()=>{try{localStorage.removeItem("sesi2")}catch(e){}role=null;$("#own").classList.add("hide");$("#ed").checked=false;$("#edw").classList.add("hide");$("#nof").checked=false;$("#nofw").classList.add("hide");$("#pc").classList.remove("hide");$("#big").style.display="none";$("#app").classList.add("hide");$("#login").classList.remove("hide");show("catat",1)};
 let CV="catat";function show(v,np){if(!np&&v!==CV){try{history.pushState({v:v},"")}catch(e){}}CV=v;if(v==="catat")rebuild();if(v==="admin"){setTimeout(devRender,0);fbUI(1);$("#mx").value=MAXU;jdFill()}["catat","album","prog","admin"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="album")album();if(v==="prog")prog();if(v==="admin")count()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 async function info(){const i=$("#nm").value;$("#no").value=i===""?"":+i+1;const el=$("#inf"),mh=$("#mh");el.className="info";mh.textContent="";
@@ -1024,7 +1024,7 @@ $("#fbsv").onclick=async()=>{const k=$("#fbk").value.trim(),p=$("#fbp").value.tr
  try{await fbCall(":runQuery",{structuredQuery:{from:[{collectionId:"r"}],limit:1}});await put("_fbcfg",c);FBS.e="";FBS.t=new Date().toISOString();fbUI();toast("Firebase tersambung. Ketuk Salin semua data untuk mengisi awal.")}catch(x){FBS.e=String(x&&x.message||x);fbUI()}};
 $("#fbal").onclick=async()=>{const e=$("#fbs");if(!FBC()){e.className="info err";e.textContent="Isi apiKey dan projectId, lalu Simpan & tes dulu.";return}
  e.className="info";e.textContent="Menyalin semua data ke Firebase...";const m=await lall(),q=fbQ();m.forEach((v,k)=>{if(!FBSKIP(k))q[k]=1});fbQS(q);while(fbBusy)await new Promise(r=>setTimeout(r,300));await fbRun(false);fbUI();if(!FBS.e)toast("Selesai menyalin ke Firebase")};
-const _s=ls.g("sesi","");if(_s==="petugas"||_s==="admin")enter(_s);
+const _s=ls.g("sesi2","");if(_s==="petugas"||_s==="admin")enter(_s);
 </script><script>
 const rtOf=n=>n<=48?"RT 1":n<=127?"RT 2":n>=188&&n<=196?"RT 2 (seberang sungai)":"RT 3";
 let DEVS=null;
