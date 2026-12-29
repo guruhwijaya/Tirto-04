@@ -1,2 +1,2 @@
 # Tirto-04 (TIRTO UTOMO)
-Pencatatan Meter Hippam untuk warga Desa Junrejo RT03/RW04 Kota Batu
+Pencatatan Meter Hippam untuk warga Desa Junrejo RW04 Kota Batu
