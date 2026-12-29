@@ -300,7 +300,7 @@ function qFail(t0,e){if(e&&(e.srv||e.q===1)){qAdd(t0);qf=0;if(e.q===1||QRX.test(
  if(!navigator.onLine){qf=0;return}if(++qf>=QNETN)qHit("net")}
 function qSyx(t,k){if(typeof QLIM==="undefined")return[t,k];const q=qg();
  if(q.p&&Date.now()<q.p){const fbOn=!!(FBS&&FBS.fo&&FBS.t&&!FBS.e&&Date.now()-new Date(FBS.t)<3e5);return[(fbOn?"🔥 FIREBASE · ":"⏸ ")+(q.r==="est"?"Kuota penuh · lanjut ":q.r==="srv"?"Kuota Google habis · coba lagi ":"Sinkron dijeda · coba lagi ")+qLeft()+". Data aman di HP."+(FBS&&FBS.fo&&FBS.t&&!FBS.e&&Date.now()-new Date(FBS.t)<3e5?" Firebase aktif.":""),"off"]}
- {const p=qPct();if(k==="ok"){t="📗 APPS SCRIPT · "+t;k=p>=80?"hot":p>=50?"warn":"ok"}}return[t,k]}
+ {const p=qPct();if(k==="ok"){const on=!!(FBS&&FBS.t&&!FBS.e&&Date.now()-new Date(FBS.t)<3e5);t=(on?"🔥 FIREBASE · ":"📗 APPS SCRIPT · ")+t;k=p>=80?"hot":p>=50?"warn":"ok"}}return[t,k]}
 function qUI(){const c=$("#qcd");if(c)c.textContent=qLeft();if(qBlk()){const t=$("#sy .t");if(t)t.textContent=qSyx("","off")[0];else st("","off")}}
 function qModal(){const q=qg(),pa=qBlk(),p=qPct();let bt="";try{bt=ls.g("lastbk","")}catch(e){}
  const old=document.getElementById("qov");if(old)old.remove();
