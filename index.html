@@ -219,7 +219,7 @@ g.addEventListener("contextmenu",function(e){e.preventDefault()})})()</script>
   <p class="info" id="am3"></p>
   <label class="btn" style="display:block;margin:10px 0 0;text-align:center">Pulihkan dari cadangan<input id="im2" type="file" accept=".json,.txt,application/json,text/plain" class="hide"></label></details>
  </section>
- <section id="v-admin" class="hide"><details style="margin-bottom:12px"><summary><b>Reset titik meteran</b></summary><p>Pakai jika titik awal salah atau meteran dipindah.</p><input id="rlno" type="number" min="1" placeholder="Nomor konsumen"><button type="button" class="btn" id="rlbt">Reset titik</button></details><details style="margin-bottom:12px"><summary><b>👑 Akun mandiri (rahasia)</b></summary><p>Masukkan sandi daftar untuk menampilkan akun konsumen.</p><input id="aksandi" type="password" inputmode="numeric" autocomplete="off" autocapitalize="none" placeholder="Sandi daftar" aria-label="Sandi daftar"><button type="button" class="btn p" id="akbuka" style="width:100%;margin:8px 0">🔓 Buka daftar</button><input id="akcari" placeholder="Cari nama, nomor, atau RT" style="margin-top:8px"><div id="akl" style="max-height:380px;overflow:auto"></div><button type="button" class="btn" id="akhapus">Kunci daftar</button></details><details id="rw" style="margin-bottom:12px"><summary><b>Riwayat pencatat</b></summary><div id="rwl" style="max-height:420px;overflow:auto"></div></details><details id="vs" style="margin-bottom:12px"><summary><b>Riwayat pengunjung</b></summary><div id="vsl" style="max-height:420px;overflow:auto"></div></details>
+ <section id="v-admin" class="hide"><details id="rkd" style="margin-bottom:12px"><summary><b>Rekening &amp; QRIS pembayaran</b></summary><label>Nama bank</label><input id="rkbank" autocomplete="off" placeholder="Mandiri"><label>Nomor rekening</label><input id="rkno" autocomplete="off" placeholder=""><label>Atas nama</label><input id="rknama" autocomplete="off" placeholder=""><label>WA admin untuk bukti bayar</label><input id="rkwa" autocomplete="off" placeholder="628xxxx"><label>Teks QRIS statis</label><input id="rkqr" autocomplete="off" placeholder="000201..."><div class="sp"></div><button class="btn p" id="rks" style="width:100%">Simpan pembayaran</button><p class="info" id="rki"></p></details><details style="margin-bottom:12px"><summary><b>Reset titik meteran</b></summary><p>Pakai jika titik awal salah atau meteran dipindah.</p><input id="rlno" type="number" min="1" placeholder="Nomor konsumen"><button type="button" class="btn" id="rlbt">Reset titik</button></details><details style="margin-bottom:12px"><summary><b>👑 Akun mandiri (rahasia)</b></summary><p>Masukkan sandi daftar untuk menampilkan akun konsumen.</p><input id="aksandi" type="password" inputmode="numeric" autocomplete="off" autocapitalize="none" placeholder="Sandi daftar" aria-label="Sandi daftar"><button type="button" class="btn p" id="akbuka" style="width:100%;margin:8px 0">🔓 Buka daftar</button><input id="akcari" placeholder="Cari nama, nomor, atau RT" style="margin-top:8px"><div id="akl" style="max-height:380px;overflow:auto"></div><button type="button" class="btn" id="akhapus">Kunci daftar</button></details><details id="rw" style="margin-bottom:12px"><summary><b>Riwayat pencatat</b></summary><div id="rwl" style="max-height:420px;overflow:auto"></div></details><details id="vs" style="margin-bottom:12px"><summary><b>Riwayat pengunjung</b></summary><div id="vsl" style="max-height:420px;overflow:auto"></div></details>
   <label>PIN petugas baru</label><input id="pp" type="password" inputmode="numeric" placeholder="Kosongkan jika tidak diubah">
   <label>PIN admin baru</label><input id="pa" type="password" inputmode="numeric" placeholder="Kosongkan jika tidak diubah">
   <label>PIN rekap baru</label><input id="prk" type="password" inputmode="numeric" placeholder="Kosongkan jika tidak diubah (belum diisi = rekap memakai PIN admin)">
@@ -250,7 +250,7 @@ g.addEventListener("contextmenu",function(e){e.preventDefault()})})()</script>
   <input id="fbk" placeholder="apiKey (diawali AIza...)" autocomplete="off" style="width:100%;margin-top:6px">
   <input id="fbp" placeholder="projectId (contoh: tirto-04)" autocomplete="off" style="width:100%;margin-top:6px">
   <div class="row" style="margin-top:6px"><button class="btn p" id="fbsv">Simpan &amp; tes</button><button class="btn" id="fbal">Salin semua data</button></div>
-  <p class="info">Sinkron utama lewat Firebase. Apps Script hanya menerima cadangan ke Google Sheet.</p>
+  <p class="info">Saat kuota Apps Script habis, sinkron pindah otomatis ke Firebase. Data tetap dikirim ke Google Sheet begitu kuota pulih.</p>
   <label>Cadangan data</label>
   <div class="row"><button class="btn" id="ex">Unduh cadangan</button><label class="btn" style="margin:0;text-align:center">Pulihkan<input id="im" type="file" accept=".json,.txt,application/json,text/plain" class="hide"></label></div>
   <button class="btn" id="wa1" style="width:100%;margin-top:8px">Kirim ke WhatsApp</button>
@@ -305,19 +305,21 @@ function qBlk(){const q=qg();if(!q.p)return false;if(Date.now()<q.p)return true;
 const qPct=()=>0;
 function qLeft(){const s=Math.max(0,Math.ceil((qg().p-Date.now())/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60,z=x=>("0"+x).slice(-2);return(h?h+":":"")+z(m)+":"+z(c)}
 function qDl(){const q=qg();if(q.d)return;q.d=1;qSv();const td=new Date().toDateString();if(ls.g("qdl","")===td)return;ls.s("qdl",td);try{const b=$("#ex");if(b)b.click()}catch(e){}}
-function qHit(r){const q=qg(),n=Date.now();if(q.p&&n<q.p)return;q.r=r;q.p=n+(r==="est"||r==="srv"?QSRV:QNET);q.d=0;qSv();qUI()}
+function qHit(r){const q=qg(),n=Date.now();if(q.p&&n<q.p)return;q.r=r;q.p=n+(r==="est"||r==="srv"?QSRV:QNET);q.d=0;qSv();if(r!=="net")qDl();qUI()}
 function qAdd(t0){const q=qg(),n=Date.now();if(!q.s)q.s=t0;q.n++;q.ms+=Math.max(0,n-t0);qSv()}
 function qFail(t0,e){if(e&&(e.srv||e.q===1)){qAdd(t0);qf=0;if(e.q===1||QRX.test(e.message||""))qHit("srv");return}
  if(!navigator.onLine){qf=0;return}if(++qf>=QNETN)qHit("net")}
-function qSyx(t,k){return[k==="ok"?"🔥 FIREBASE · "+t:t,k]}
-function qUI(){const c=$("#qcd");if(c)c.textContent=qLeft()}
+function qSyx(t,k){if(typeof QLIM==="undefined")return[t,k];const q=qg();
+ if(q.p&&Date.now()<q.p){const fbOn=!!(FBS&&FBS.fo&&FBS.t&&!FBS.e&&Date.now()-new Date(FBS.t)<3e5);return[(fbOn?"🔥 FIREBASE · ":"⏸ ")+(q.r==="est"?"Kuota penuh · lanjut ":q.r==="srv"?"Kuota Google habis · coba lagi ":"Sinkron dijeda · coba lagi ")+qLeft()+". Data aman di HP."+(FBS&&FBS.fo&&FBS.t&&!FBS.e&&Date.now()-new Date(FBS.t)<3e5?" Firebase aktif.":""),"off"]}
+ {const p=qPct();if(k==="ok"){const on=!!(FBS&&FBS.t&&!FBS.e&&Date.now()-new Date(FBS.t)<3e5);t=(on?"🔥 FIREBASE · ":"📗 APPS SCRIPT · ")+t;k=p>=80?"hot":p>=50?"warn":"ok"}}return[t,k]}
+function qUI(){const c=$("#qcd");if(c)c.textContent=qLeft();if(qBlk()){const t=$("#sy .t");if(t)t.textContent=qSyx("","off")[0];else st("","off")}}
 function qModal(){const q=qg(),pa=qBlk(),p=qPct();let bt="";try{bt=ls.g("lastbk","")}catch(e){}
  const old=document.getElementById("qov");if(old)old.remove();
  const o=document.createElement("div");o.id="qov";o.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px";
  const c=document.createElement("div");c.style.cssText="background:var(--card,#fff);color:var(--ink,#111);border-radius:16px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto";
  let h='<h3 style="margin:0 0 10px">⏱ Kuota sinkron</h3>';
  if(pa)h+='<p style="font-weight:700;margin:0 0 6px">'+(q.r==="est"?"Kuota diperkirakan penuh":q.r==="srv"?"Kuota harian Google habis":"Sinkron dijeda (koneksi ke Sheet gagal berulang)")+'</p><p style="margin:0 0 6px">'+(q.r==="est"?"Sinkron lanjut otomatis":"Mencoba lagi")+' dalam <b id="qcd">'+qLeft()+'</b></p><p style="margin:0 0 6px">Selama dijeda, data tetap tersimpan di HP dan menunggu dikirim. Cadangan file diunduh otomatis. Begitu kuota pulih, data otomatis tersinkron lagi.</p>';
- else h+='<p style="margin:0 0 6px">Sinkron utama lewat Firebase. Kuota ini hanya untuk cadangan Apps Script.</p>';
+ else h+='<p style="margin:0 0 6px">Sinkron berjalan normal. Jika kuota Google habis, sinkron otomatis pindah ke Firebase dan kembali ke Apps Script setelah kuota pulih.</p>';
  if(bt){const d=new Date(bt);if(!isNaN(d))h+='<p style="margin:0 0 6px;font-size:13px">Cadangan terakhir: '+d.toLocaleString("id-ID")+"</p>"}
  c.innerHTML=h;o.appendChild(c);
  const close=()=>o.remove(),btn=(txt,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.style.cssText="width:100%;margin-top:8px";b.textContent=txt;b.onclick=fn;c.appendChild(b)};
@@ -334,44 +336,50 @@ async function gs(a,p){if(qBlk()){const eb=new Error("kuota dijeda");eb.qb=1;thr
 async function upl(k,d){return (await gs("upload",{key:k,data:d})).url}
 async function rpush(k,v){await gs("put",{key:k,data:v})}
 async function rdel(k){await gs("del",{key:k})}
-/* Cadangan ke Apps Script: antrean terpisah, tidak pernah menimpa data HP/Firebase */
-let bkBusy=false;
-const bkQ=()=>{try{return JSON.parse(ls.g("bkq","{}"))||{}}catch(e){return{}}};
-function bkAdd(k,on){if(k!=="_pin")return;/* data lain dicadangkan Kode.gs (sinkron) dari Firebase */const q=bkQ();q[k]=on?1:0;ls.s("bkq",JSON.stringify(q))}
-async function bkRun(){if(bkBusy||!navigator.onLine||qBlk())return;bkBusy=true;
- {const q=bkQ();for(const k in q)if(k!=="_pin")delete q[k];ls.s("bkq",JSON.stringify(q))}
- try{for(const k of Object.keys(bkQ()).slice(0,30)){const on=bkQ()[k],v=on?await get(k):null,snap=JSON.stringify(v);
-  if(!on)await rdel(k);else if(v)await rpush(k,v.p&&String(v.p).startsWith("data:")?Object.assign({},v,{p:await upl(k,v.p)}):v);
-  const q=bkQ();if(q[k]===on&&JSON.stringify(on?await get(k):null)===snap){delete q[k];ls.s("bkq",JSON.stringify(q))}}}
- catch(e){console.warn("Cadangan Apps Script tertunda:",e.message)}bkBusy=false}
-setInterval(()=>{if(!document.hidden&&ls.g("sesi",""))bkRun()},6e4);
+/* Kirim sekaligus (50 per kiriman) untuk catatan tanpa foto baru. Jika Apps Script belum mendukung, loop biasa mengirim satu per satu. */
+async function bpush(){for(let n=0;n<40;n++){const part=[];for(const k of jl("dirty")){const o=await get(k);if(o&&!(o.p&&String(o.p).startsWith("data:"))){part.push([k,o]);if(part.length===50)break}}
+ if(!part.length)return;try{await gs("putmany",{items:part.map(([key,data])=>({key,data}))})}catch(e){if(e instanceof TypeError||(e&&e.qb))throw e;return}
+ for(const[k,o]of part)if(JSON.stringify(await get(k))===JSON.stringify(o))mark(k,false);syd()}}
 async function lall(){const m=new Map();if(db){try{const s=db.transaction("r").objectStore("r"),[k,v]=await Promise.all([rq(s.getAllKeys()),rq(s.getAll())]);k.forEach((x,i)=>m.set(x,v[i]))}catch(e){}}else mem.forEach((v,k)=>m.set(k,v));return m}
 const fmtT=iso=>{const d=new Date(iso);if(isNaN(d))return"";const t=d.toTimeString().slice(0,5),a=new Date(),dd=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()),g=Math.round((dd(a)-dd(d))/864e5);return g===0?"hari ini "+t:g===1?"kemarin "+t:d.getDate()+" "+B[d.getMonth()].slice(0,3)+" "+t};
 let ERR={},SYTOP="";
-const lbl=k=>{const q=String(k).split("_");if(q.length===3&&/^\d+$/.test(q[0])&&B[+q[2]])return(N[+q[0]-1]||"No "+q[0])+" · "+B[+q[2]]+" "+q[1];return({_cust:"Perubahan data konsumen",_lock:"Kunci bulan",_cfg:"Batas pemakaian",_pin:"PIN"})[k]||k};
+const lbl=k=>{const q=String(k).split("_");if(q.length===3&&/^\d+$/.test(q[0])&&B[+q[2]])return(N[+q[0]-1]||"No "+q[0])+" · "+B[+q[2]]+" "+q[1];return({_cust:"Perubahan data konsumen",_lock:"Kunci bulan",_cfg:"Batas pemakaian",_pin:"PIN",_rek:"Rekening & QRIS"})[k]||k};
 const st=(t,k)=>{const e=$("#sy");if(!e)return;{const z=qSyx(t,k);t=z[0];k=z[1]}e.className="info sy "+(k||"run");e.innerHTML='<i class="sd"></i><span class="st"><span class="t"></span></span>';e.querySelector(".t").textContent=t;const lo=ls.g("lastok","");if(k!=="ok"&&k!=="run"&&lo){const s=document.createElement("small");s.className="sl";s.textContent="Terakhir berhasil: "+fmtT(lo);e.querySelector(".st").appendChild(s)}SYTOP=t;syd()};
 function syd(){const b=$("#syb"),pn=$("#syp");if(!b||!pn)return;const dk=jl("dirty"),dl=jl("pdel"),n=dk.length+dl.length;b.classList.toggle("hide",!n);if(!n){pn.classList.add("hide");pn.innerHTML="";return}b.textContent="Detail ("+n+")";if(pn.classList.contains("hide"))return;pn.innerHTML="";const h=document.createElement("h4");h.textContent=n+" data belum terkirim";pn.appendChild(h);const ul=document.createElement("ul"),rows=[...dl.map(k=>[k,"d"]),...dk.map(k=>[k,ERR[k]?"x":"p"])];rows.slice(0,30).forEach(([k,c])=>{const li=document.createElement("li");li.className=c;const i=document.createElement("i"),d=document.createElement("div"),sm=document.createElement("small");d.textContent=lbl(k);sm.textContent=c==="d"?"Hapus menunggu dikirim":c==="x"?"Gagal: "+ERR[k]:"Menunggu dikirim";d.appendChild(sm);li.append(i,d);ul.appendChild(li)});pn.appendChild(ul);if(rows.length>30){const m=document.createElement("div");m.className="mo";m.textContent="+"+(rows.length-30)+" lainnya";pn.appendChild(m)}}
 {const lo=ls.g("lastok","");if(lo)st("Terakhir tersinkron "+fmtT(lo),"run")}
 document.addEventListener("click",e=>{if(e.target.id==="syb"){$("#syp").classList.toggle("hide");syd()}});
 let busy=false,again=false;
-async function put(k,v){await lput(k,v);if(FBSKIP(k))mark(k,false);else{mark(k,true);fbAdd(k,1)}bkAdd(k,1);fastOn();sync()}
-async function del(k){await ldel(k);mark(k,false);if(!FBSKIP(k)){fbAdd(k,0);js("pdel",[...new Set([...jl("pdel"),k])])}bkAdd(k,0);fastOn();sync()}
-async function sync(full){if(busy){again=true;return}lastSy=Date.now();if(!navigator.onLine){st("Offline. Data tersimpan di HP dan dikirim saat ada sinyal.","off");return}
+async function put(k,v){await lput(k,v);mark(k,true);fbAdd(k,1);fastOn();if(navigator.onLine)fbSend().catch(()=>{});sync()}
+async function del(k){await ldel(k);mark(k,false);fbAdd(k,0);js("pdel",[...new Set([...jl("pdel"),k])]);fastOn();if(navigator.onLine)fbSend().catch(()=>{});sync()}
+async function sync(full){if(busy){again=true;return}if(qBlk()){st("","off");fbRun(true);return}lastSy=Date.now();if(!navigator.onLine){st("Offline. Data tersimpan di HP dan dikirim saat ada sinyal.","off");return}
  busy=true;again=false;ERR={};st("Menyinkronkan...","run");
  try{
   if(!ls.g("migrated","")){const a=await lall();js("dirty",[...new Set([...jl("dirty"),...a.keys()])]);ls.s("migrated","1")}
-  /* antrean lama yang belum masuk antrean Firebase */
-  const q=fbQ();for(const k of jl("dirty")){if(FBSKIP(k))mark(k,false);else if(!(k in q))fbAdd(k,1)}
-  for(const k of jl("pdel"))if(!(k in q))fbAdd(k,0);
-  while(fbBusy)await new Promise(r=>setTimeout(r,300));
-  await fbRun(true);if(FBS.e)throw new Error(fbErr(FBS.e));
-  const p=Object.keys(fbQ()).length;ls.s("lastok",new Date().toISOString());st(p?p+" data menunggu dikirim (ketuk untuk coba lagi)":"Tersinkron "+new Date().toTimeString().slice(0,5),p?"pend":"ok")
- }catch(e){st("Belum tersinkron ("+(e.message||e)+"). Data aman di HP. Ketuk untuk coba lagi.","err")}
- busy=false;bkRun();if(again)sync()}
+  let bad=0,lastErr="";const nt=e=>{if(e instanceof TypeError||(e&&e.qb))throw e};
+  try{await fbSend()}catch(e){console.warn("Firebase gagal, pakai Apps Script:",e.message)}
+  for(const k of jl("pdel")){try{await rdel(k);js("pdel",jl("pdel").filter(x=>x!==k))}catch(e){nt(e);bad++;ERR[k]=String(e.message||e);lastErr=k+": "+(e.message||e)}}
+  await bpush();
+  for(const k of jl("dirty")){try{const o=await get(k);let v=o;
+   if(!o){mark(k,false);continue}
+   if(o.p&&String(o.p).startsWith("data:"))v=Object.assign({},o,{p:await upl(k,o.p)});
+   await rpush(k,v);if(v!==o)fbAdd(k,1);
+   if(JSON.stringify(await get(k))===JSON.stringify(o)){await lput(k,v);mark(k,false)}}catch(e){nt(e);bad++;ERR[k]=String(e.message||e);lastErr=k+": "+(e.message||e)}}
+  const lp=ls.g("lastpull2",""),rows=(await gs("pull",{since:lp})).rows,loc=await lall(),dirty=new Set(jl("dirty"));let ch=false,mx=0;
+  for(const r of rows){mx=Math.max(mx,+new Date(r.updated_at)||0);if(dirty.has(r.key)||isHot(r.key)||String(r.key).startsWith("_cekv_"))continue;if(JSON.stringify(loc.get(r.key))!==JSON.stringify(r.data)){await lput(r.key,r.data);ch=true}}
+  if(mx)ls.s("lastpull2",new Date(mx-600000).toISOString());
+  const af=Date.now()-(+ls.g("lastfull","0"))>=300000;
+  if(full||!lp||af){const ks=new Set((await gs("keys")).keys),d2=new Set(jl("dirty"));
+   if(ks.size&&!ls.g("fbok",""))for(const k of loc.keys())if(!ks.has(k)&&!d2.has(k)){await ldel(k);ch=true}
+   ls.s("lastfull",String(Date.now()))}
+  const pn=await get("_pin");if(pn&&!jl("dirty").includes("_pin"))await takePin(pn);
+  if(ch){fastOn();await loadExtra()}
+  const p=jl("dirty").length+jl("pdel").length;ls.s("lastok",new Date().toISOString());st((bad?bad+" data gagal dikirim ("+lastErr.slice(0,90)+"). Data lain terkirim. Ketuk untuk coba lagi.":p?p+" data menunggu dikirim (ketuk untuk coba lagi)":"Tersinkron "+new Date().toTimeString().slice(0,5)),bad?"err":p?"pend":"ok");fbRun(false)
+ }catch(e){fbRun(qBlk());st("Belum tersinkron ("+(e.message||e)+"). Data aman di HP. Ketuk untuk coba lagi.","err")}
+ busy=false;if(again)sync()}
 $("#qshow").onclick=()=>qModal();
-/* Hampir realtime: ambil perubahan Firebase tiap 15 detik saat aplikasi dibuka */
-setInterval(()=>{if(!document.hidden&&navigator.onLine&&ls.g("sesi",""))fbRun(true)},15000);
-$("#sy").onclick=()=>sync(true);
+/* Hampir realtime: ambil perubahan Firebase tiap 5 detik saat aplikasi dibuka */
+setInterval(()=>{if(!document.hidden&&navigator.onLine&&ls.g("sesi",""))fbRun(true)},5000);
+$("#sy").onclick=()=>{if(qBlk()||(qg().ms&&qPct()>=QW*100))qModal();else sync(true)};
 window.addEventListener("online",()=>sync());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&role){sync();devPing(role)}});
 setInterval(()=>{if(role&&!document.hidden&&Date.now()-lastSy>=pollIv()-500)sync()},5000);
@@ -864,6 +872,11 @@ $("#xa").onclick=async()=>{const n=$("#xn").value.trim().toUpperCase(),i=$("#xi"
  CU.ext.push(n);await saveCust();$("#xn").value="";i.className="info";i.textContent="Ditambahkan sebagai nomor "+N.length+(rs?" (memakai ulang nomor yang dihapus dan belum punya catatan)":"")+". Otomatis tersinkron ke semua HP."};
 async function hasRec(no){let ks=[];if(db){try{ks=await rq(db.transaction("r").objectStore("r").getAllKeys())}catch(e){}}else ks=[...mem.keys()];return ks.some(k=>{const q=String(k).split("_");return q.length===3&&+q[0]===no})}
 async function count(){let n=0;if(db){try{n=await rq(db.transaction("r").objectStore("r").count())}catch(e){}}$("#am2").textContent="Jumlah catatan tersimpan di HP ini: "+n+" · Cadangan terakhir: "+(ls.g("lastbk","")?fmtT(ls.g("lastbk","")):"belum pernah")+(db?"":" (penyimpanan permanen tidak tersedia, data hilang saat halaman ditutup)")}
+const RKF=["bank","no","nama","wa","qr"];
+$("#rkd").addEventListener("toggle",async()=>{if(!$("#rkd").open)return;const r=await get("_rek")||{};RKF.forEach(k=>$("#rk"+k).value=r[k]||"")});
+$("#rks").onclick=async()=>{if(RM||role!=="admin")return;const r={},m=$("#rki");RKF.forEach(k=>r[k]=$("#rk"+k).value.trim());r.wa=r.wa.replace(/\D/g,"").replace(/^0/,"62");
+ if(r.qr&&!(r.qr.startsWith("000201")&&r.qr.includes("5802"))){m.textContent="Teks QRIS tidak valid. Salin seluruh teks hasil scan.";return}
+ await put("_rek",r);m.textContent="Tersimpan. Berlaku di semua HP setelah sinkron."};
 $("#sp").onclick=async()=>{const pp=$("#pp").value,pa=$("#pa").value,pk=$("#prk").value,m=$("#pi");
  if(!crypto.subtle){m.textContent="Ganti PIN hanya bisa lewat link https.";return}
  if((pp&&pp.length<4)||(pa&&pa.length<4)||(pk&&pk.length<4)){m.textContent="PIN minimal 4 karakter.";return}
@@ -939,7 +952,7 @@ async function bkWA(el){el.textContent="Menyiapkan cadangan...";try{const f=awai
  dlFile(f);el.textContent="Browser ini tidak bisa langsung kirim, jadi "+f.name+" diunduh. Buka WhatsApp, ketuk klip, pilih Dokumen, lalu pilih file itu."}catch(e){el.textContent="Cadangan tidak jadi dikirim."}}
 $("#wa2").onclick=()=>bkWA($("#am3"));$("#wa1").onclick=()=>bkWA($("#am2"));
 var FBS={t:"",e:"",fo:0};let fbBusy=false;
-const FBSKIP=k=>!/^[\w-]+$/.test(k)||k==="_pin"||k==="_fbcfg"||k==="_ping";
+const FBSKIP=k=>!/^[\w-]+$/.test(k)||k.indexOf("_dev_")===0||k==="_pin"||k==="_fbcfg"||k==="_ping";
 function FBC(){return{apiKey:"AIzaSyBJkKJo8FR_SnKzDCwXxfr0T7eHcwJb2HM",projectId:"tirto-04"}}
 /* Kunci yang baru berubah lewat Firebase: jangan ditimpa data Sheet yang belum diperbarui */
 function fbHot(k){const h=jlo(),t=Date.now();if(k){h[k]=t;for(const x in h)if(t-h[x]>18e4)delete h[x];ls.s("fbhot",JSON.stringify(h))}return h}
@@ -967,27 +980,24 @@ async function fbPush(){const q=fbQ(),ks=Object.keys(q);if(!ks.length)return 0;c
    const x={update:{name:base+k,fields:{v:{stringValue:o==null?"":JSON.stringify(fbStrip(o))},d:{booleanValue:o==null}}},updateTransforms:[{fieldPath:"ts",setToServerValue:"REQUEST_TIME"}]};
    if(o!=null){x.updateMask={fieldPaths:["v","d"]};if(typeof o.p==="string"&&o.p.startsWith("data:")){x.update.fields.f={stringValue:o.p};x.updateMask.fieldPaths.push("f")}}
    w.push(x)}
-  let gagal=null;const ok=new Set(part);try{await fbCall(":commit",{writes:w})}catch(e){for(let j=0;j<w.length;j++)try{await fbCall(":commit",{writes:[w[j]]})}catch(x){ok.delete(part[j]);gagal=x}}
-  ls.s("fbok","1");
-  for(const k of ok){const q2=fbQ();if(q2[k]!==q[k]||JSON.stringify(q[k]?await get(k):null)!==snap[k])continue;
-   delete q2[k];fbQS(q2);fbHot(k);mark(k,false);js("pdel",jl("pdel").filter(x=>x!==k))}if(gagal)throw gagal}
+  await fbCall(":commit",{writes:w});ls.s("fbok","1");
+  for(const k of part){const q2=fbQ();if(q2[k]!==q[k]||JSON.stringify(q[k]?await get(k):null)!==snap[k])continue;
+   delete q2[k];fbQS(q2);fbHot(k);mark(k,false);js("pdel",jl("pdel").filter(x=>x!==k))}}
  return ks.length}
-async function fbPull(){const awal=!ls.g("fbv3",""),seen=new Set(),kurang=[];
- let since=awal?"":ls.g("fbsince",""),ch=false;
- for(let n=0;n<200;n++){const f={from:[{collectionId:"r"}],orderBy:[{field:{fieldPath:"ts"},direction:"ASCENDING"}],limit:100};
+async function fbPull(){if(!ls.g("fbv2","")){ls.s("fbsince",new Date(Date.now()-36e5).toISOString());ls.s("fbv2","1")}
+ let since=ls.g("fbsince",""),ch=false;
+ for(let n=0;n<20;n++){const f={from:[{collectionId:"r"}],orderBy:[{field:{fieldPath:"ts"},direction:"ASCENDING"}],limit:500};
   if(since)f.where={fieldFilter:{field:{fieldPath:"ts"},op:"GREATER_THAN",value:{timestampValue:since}}};
   const rs=await fbCall(":runQuery",{structuredQuery:f}),rows=(Array.isArray(rs)?rs:[]).filter(x=>x.document);if(!rows.length)break;
   const dirty=new Set(jl("dirty")),pd=new Set(jl("pdel"));
-  for(const x of rows){const f2=x.document.fields||{},id=decodeURIComponent(x.document.name.split("/").pop());seen.add(id);if(FBSKIP(id)||dirty.has(id)||pd.has(id))continue;
+  for(const x of rows){const f2=x.document.fields||{},id=decodeURIComponent(x.document.name.split("/").pop());if(FBSKIP(id)||dirty.has(id)||pd.has(id))continue;
    const cur=await get(id);
    if(f2.d&&f2.d.booleanValue){if(cur!=null){await ldel(id);ch=true}continue}
    let v;try{v=JSON.parse((f2.v&&f2.v.stringValue)||"null")}catch(e){continue}if(v==null)continue;
-   if(awal&&v&&typeof v==="object"&&!v.p&&!(f2.f&&f2.f.stringValue)&&cur&&cur.p)kurang.push(id);
    if(v&&typeof v==="object"&&f2.f&&f2.f.stringValue)v.p=f2.f.stringValue;
    if(v&&typeof v==="object"&&!v.p&&cur&&typeof cur==="object"&&cur.p)v.p=cur.p;
    if(JSON.stringify(cur)!==JSON.stringify(v)){await lput(id,v);fbHot(id);ch=true}}
-  since=(rows[rows.length-1].document.fields.ts||{}).timestampValue||since;ls.s("fbsince",since);if(rows.length<100)break}
- if(awal){for(const k of(await lall()).keys())if(!seen.has(k)&&!String(k).startsWith("_cekv_"))fbAdd(k,1);for(const k of kurang)fbAdd(k,1);ls.s("fbv3","1");await fbSend()}
+  since=(rows[rows.length-1].document.fields.ts||{}).timestampValue||since;ls.s("fbsince",since);if(rows.length<500)break}
  return ch}
 async function fbRun(fo){if(fbBusy||!navigator.onLine)return;await fbLoadCfg();if(!FBC())return;fbBusy=true;
  try{await fbSend();let ch=false;if(fo)ch=await fbPull();FBS.t=new Date().toISOString();FBS.e="";FBS.fo=fo?1:0;if(ch){fastOn();await loadExtra()}}catch(e){FBS.e=String(e&&e.message||e).slice(0,160)}

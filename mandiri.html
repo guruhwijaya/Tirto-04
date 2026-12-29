@@ -143,24 +143,23 @@ const a={idToken:await tok()};
 const g=await fetch(FU+FD+"/r/"+key,{headers:{Authorization:"Bearer "+a.idToken},signal:t()});if(!g.ok)return null;const f=(await g.json()).fields;if(f.d?.booleanValue)return null;
 const r=JSON.parse(f.v.stringValue);r.p=r.p||f.f?.stringValue||"";return r}catch(e){return null}}
 
-/* PEMBAYARAN: isi rekening dan teks QRIS statis milik pengelola */
-const BANK={bank:"",no:"",nama:""},QRIS="";
+/* PEMBAYARAN: diisi admin lewat index.html (kunci _rek) */
+const REK=async()=>{try{return await get("_rek")||{}}catch(e){return{}}};
 const crc=s=>{let c=0xFFFF;for(const ch of s){c^=ch.charCodeAt(0)<<8;for(let i=0;i<8;i++)c=(c&0x8000?(c<<1)^0x1021:c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,"0")};
 const tlv=(id,v)=>id+String(v.length).padStart(2,"0")+v;
 function qrisDinamis(q,n){const t=[];for(let i=0;i+4<=q.length;){const id=q.slice(i,i+2),l=+q.slice(i+2,i+4);t.push([id,q.substr(i+4,l)]);i+=4+l}
 let o="",ada=0;for(const[id,v]of t){if(["54","55","56","57","63"].includes(id))continue;if(id==="58"){o+=tlv("54",String(n));ada=1}o+=tlv(id,id==="01"?"12":v)}
 if(!ada)throw Error("Teks QRIS tidak valid");o+="6304";return o+crc(o)}
-const WA=""; /* nomor WA admin, format 628xxxx */
 const lunas=async(yy,mm)=>{try{const x=await get(`_bayar_${no}_${yy}_${mm}`);return x&&x.lunas?x:null}catch(e){return null}};
 const cap=()=>{const c=document.createElement("div");c.textContent="LUNAS";c.style.cssText="display:inline-block;margin:8px auto;padding:4px 18px;border:4px double #c1121f;border-radius:10px;color:#c1121f;font:900 30px sans-serif;letter-spacing:4px;transform:rotate(-12deg)";const d=document.createElement("div");d.style.textAlign="center";d.append(c);return d};
 function bayar(box,r,bln){const w=document.createElement("div"),n=Math.round(r.tg),id="T04"+String(no).padStart(3,"0"),ket=`${id} ${bln}`;
 w.innerHTML='<div style="text-align:center;margin-top:6px;white-space:pre-line"></div><div style="display:flex;gap:6px"><button type="button">QRIS</button><button type="button">Transfer</button><button type="button">Tunai</button></div><a target="_blank" rel="noopener" style="display:block;margin-top:8px;padding:12px;border-radius:10px;background:#128c4a;color:#fff;font-weight:700;text-align:center;text-decoration:none">Kirim bukti bayar ke WA</a><p class="hn">Lampirkan tangkapan layar bukti bayar di chat WA. Stempel LUNAS muncul setelah admin mengonfirmasi.</p>';
 const out=w.children[0],[qr,tf,tn]=w.querySelectorAll("button");
-w.querySelector("a").href=`https://wa.me/${WA}?text=`+encodeURIComponent(`Bukti bayar air ${ket}, tagihan ${rp(n)}. Mohon dikonfirmasi.`);
+REK().then(R=>w.querySelector("a").href=`https://wa.me/${R.wa||""}?text=`+encodeURIComponent(`Bukti bayar air ${ket}, tagihan ${rp(n)}. Mohon dikonfirmasi.`));
 for(const b of[qr,tf,tn])b.style.cssText="margin-top:6px;padding:8px 2px";
-tf.onclick=()=>{out.textContent=BANK.no?`${BANK.bank}\n${BANK.no}\na.n. ${BANK.nama}\nNominal: ${rp(n)}\nBerita: ${ket}`:"Rekening belum diisi. Hubungi petugas."};
+tf.onclick=async()=>{const R=await REK();out.textContent=R.no?`${R.bank}\n${R.no}\na.n. ${R.nama}\nNominal: ${rp(n)}\nBerita: ${ket}`:"Rekening belum diisi. Hubungi petugas."};
 tn.onclick=()=>{out.textContent=`Bayar tunai ${rp(n)} ke petugas.\nSebutkan: ${ket}\nMinta tanda terima.`};
-qr.onclick=async()=>{if(!QRIS){out.textContent="QRIS belum tersedia. Pilih Transfer atau Tunai.";return}out.textContent="Membuat QRIS...";
+qr.onclick=async()=>{const QRIS=(await REK()).qr;if(!QRIS){out.textContent="QRIS belum tersedia. Pilih Transfer atau Tunai.";return}out.textContent="Membuat QRIS...";
 try{const teks=qrisDinamis(QRIS,n);if(!window.qrcode)await loadJs("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js");
 const q=qrcode(0,"M");q.addData(teks);q.make();const im=new Image();im.src=q.createDataURL(6,24);im.alt="QRIS "+rp(n);im.style.cssText="width:100%;max-width:240px;display:block;margin:0 auto;background:#fff";
 const k=document.createElement("div");k.className="pn";k.innerHTML="<strong></strong><div></div>";k.children[0].textContent="Bayar "+rp(n);k.children[1].textContent=ket;out.textContent="";out.append(im,k)}catch(e){out.textContent="QRIS gagal dibuat. Cek sinyal, lalu coba lagi."}};
