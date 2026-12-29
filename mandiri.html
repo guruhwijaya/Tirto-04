@@ -185,6 +185,9 @@ const p=gs("get",{key}).then(j=>j.row?j.row.data:null);CC.set(key,{t:Date.now(),
 /* Satu token Firebase dipakai ulang */
 let TK=null,TKX=0,NET=null;
 function tok(){if(!TK||Date.now()>TKX){TKX=Date.now()+3e6;TK=fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key="+FK,{method:"POST",headers:{"Content-Type":"application/json"},body:'{"returnSecureToken":true}',signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(a=>{if(!a.idToken)throw Error("Firebase auth");return a.idToken});TK.catch(()=>TK=null)}return TK}
+/* Muat lebih awal: data umum saat halaman dibuka, data pelanggan saat username selesai diisi */
+tok().catch(()=>{});["_cust","_cfg","_lock"].forEach(k=>get(k).catch(()=>{}));
+$("u").addEventListener("change",()=>{const x=/^T04-?(\d{1,3})$/i.exec($("u").value.trim());if(!x)return;const n=+x[1],d=tNow(),t=d.getFullYear(),b=d.getMonth();[`${n}_${t}_${b}`,`${n}_${b?t:t-1}_${(b+11)%12}`].forEach(k=>get(k).catch(()=>{}))});
 const bulan=(th,k)=>get(`${no}_${th}_${k}`).then(r=>{if(r)lunas(th,k);return r});
 let no,y,m,prev,cu,photo="",geo=null,maxu=MAXU0;
 /* Kunci lokasi per meteran: titik acuan = catatan pertama yang akurat */
@@ -199,7 +202,7 @@ async function hash(c,i){const e=new TextEncoder(),k=await crypto.subtle.importK
 $("in").onclick=async()=>{const b=$("in"),x=/^T04-?(\d{1,3})$/i.exec($("u").value.trim());b.disabled=true;say("Memeriksa...");
 try{no=x?+x[1]:0;if(!H[no-1]||await hash($("k").value.trim().toUpperCase(),no)!==H[no-1])throw Error("Username atau kode salah.");
 const d=tNow();y=d.getFullYear();m=d.getMonth();
-const[c,cfg,lock,now,last]=await Promise.all([get("_cust"),get("_cfg"),get("_lock"),get(`${no}_${y}_${m}`).then(r=>r||fbPending(`${no}_${y}_${m}`)),get(`${no}_${m?y:y-1}_${(m+11)%12}`)]);
+const[c,cfg,lock,now,last]=await Promise.all([get("_cust"),get("_cfg"),get("_lock"),Promise.all([get(`${no}_${y}_${m}`),fbPending(`${no}_${y}_${m}`)]).then(([r,p])=>r||p),get(`${no}_${m?y:y-1}_${(m+11)%12}`)]);
 cu=c||{};if((cu.del||[]).includes(no))throw Error("Akun tidak aktif.");
 if(cfg&&cfg.maxu)maxu=+cfg.maxu;
 prev=last?last.a:(cu.base||{})[no]??null;
