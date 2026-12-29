@@ -124,7 +124,7 @@ const say=t=>$("ms").textContent=t;
 /* Jadwal mandiri: tanggal 23 sampai akhir bulan */
 const MULAI=23,akhir=d=>new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),buka=()=>tNow().getDate()>=MULAI;
 function jadwal(){const d=tNow(),r=`${MULAI}–${akhir(d)} ${B[d.getMonth()]} ${d.getFullYear()}`,e=$("jdw");
-e.textContent=buka()?`✅ Pencatatan mandiri DIBUKA: ${r}.`:`⛔ Pencatatan mandiri DITUTUP. Dibuka ${r}. Album tetap bisa dilihat.`;e.style.color=buka()?"#15803d":"#b91c1c";e.style.background="#fff"}
+e.textContent=buka()?`✅ Pencatatan mandiri DIBUKA: ${r}.`:`⛔ Pencatatan mandiri DITUTUP. Dibuka ${r}. Album tetap bisa dilihat.`;e.style.color=buka()?"#15803d":"#b91c1c";e.style.background="#fff";if(buka())Object.assign(e.style,{whiteSpace:"nowrap",fontSize:"min(13px,3vw)",paddingLeft:"6px",paddingRight:"6px",textAlign:"center"})}
 /* Kirim ke Firebase (cepat). Foto sementara di kolom f, lalu dipindah ke Drive oleh Apps Script */
 const FK="AIzaSyBJkKJo8FR_SnKzDCwXxfr0T7eHcwJb2HM",FD="projects/tirto-04/databases/(default)/documents",FU="https://firestore.googleapis.com/v1/";
 async function fbSend(key,rec,img){const t=()=>AbortSignal.timeout(10000);
@@ -171,7 +171,8 @@ box.append(tabel(r));if(await lunas(y,m))box.append(cap());else bayar(box,r,`${B
 /* Tabel rincian: pemakaian dan beban dipisah jelas */
 function tabel(r){const t=document.createElement("table"),h=BEBAN+r.u*r.tr;t.className="tg";
 const row=(a,ket,n,c)=>{const tr=t.insertRow();if(c)tr.className=c;const x=tr.insertCell();x.textContent=a;if(ket){const s=document.createElement("small");s.textContent=ket;x.append(s)}tr.insertCell().textContent=rp(n)};
-row("Biaya pemakaian","",r.u*r.tr);row("Biaya beban","",BEBAN,"bb");
+{const tr=t.insertRow(),x=tr.insertCell();x.textContent="Total pemakaian";const sm=document.createElement("small");sm.textContent=`${r.a-r.u} → ${r.a}`;x.append(sm);tr.insertCell().textContent=`${r.u} m³`}
+row("Biaya pemakaian",`${r.u} m³ × ${rp(r.tr)}`,r.u*r.tr);row("Biaya beban","",BEBAN,"bb");
 if(r.tg>h){row("Jumlah","",h);row("Tambahan tarif minimum",`minimal ${rp(r.tg)}`,r.tg-h)}
 row("TOTAL TAGIHAN","",r.tg,"tot");return t}
 
@@ -296,7 +297,14 @@ try{const R=await Promise.all(B.map((_,k)=>bulan(AY,k)));if(AY===now.getFullYear
 R.forEach((r,k)=>{const c=document.createElement("button");c.type="button";c.className="ac"+(r?"":" em");const t=document.createElement("b");t.textContent=B[k].slice(0,3)+(r&&r.p?" 📷":"");c.append(t);
 const sm=document.createElement("small");sm.textContent=r?r.a+" m³":"-";c.append(sm);
 LP[k]?.then(x=>{if(x&&tk===AT){const st=cap();st.firstChild.style.cssText+=";font-size:11px;letter-spacing:1px;border-width:3px;padding:0 3px;margin:2px 0 0";c.append(st)}});
-let ketuk=0;if(r)c.onclick=async()=>{const u=++ketuk,L=await LP[k];if(u!==ketuk||tk!==AT)return;det.textContent="";const h=document.createElement("p");h.textContent=`${B[k]} ${AY}: ${r.a} m³`+(r.u!=null?`, pemakaian ${r.u} m³`:"")+(r.t?`, dicatat ${r.t} ${r.j||""}`:"");det.append(h);const tb=bill(r);if(tb){det.append(tabel(r));if(L)det.append(cap());else bayar(det,r,`${B[k]} ${AY}`)}if(r.p){const im=new Image();im.src=r.p;im.alt="Foto meteran";im.title="Ketuk untuk perbesar";im.onclick=()=>im.classList.toggle("penuh");det.append(im)}det.scrollIntoView({behavior:"smooth",block:"nearest"})};else c.disabled=true;
+let ketuk=0;if(r)c.onclick=async()=>{const u=++ketuk,L=await LP[k];if(u!==ketuk||tk!==AT)return;const pr=k?R[k-1]:await bulan(AY-1,11).catch(()=>null);if(u!==ketuk||tk!==AT)return;
+let pk=r.u,tg=r.tg;if(tg==null&&r.tr!=null&&pr&&r.a>=pr.a){pk=r.a-pr.a;tg=Math.max(BEBAN+pk*r.tr,r.mn)}
+det.textContent="";const kt=document.createElement("div");kt.style.cssText="margin:8px 0;border:2px solid #0b2a66;border-radius:12px;overflow:hidden;background:#fff;color:#14213d";
+const jd=document.createElement("div");jd.textContent=`${B[k]} ${AY}`;jd.style.cssText="background:#0b2a66;color:#fff;font-weight:700;font-size:18px;text-align:center;padding:8px";kt.append(jd);
+for(const[a,b]of[["Angka meter",`${r.a} m³`],["Pemakaian",pk!=null?`${pk} m³`:"-"],["Dicatat",r.t?`${r.t}, ${r.j||""}`:"-"]]){const br=document.createElement("div"),x=document.createElement("span"),z=document.createElement("b");br.style.cssText="display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-top:1px solid #dbe3f0";x.textContent=a;z.textContent=b;br.append(x,z);kt.append(br)}det.append(kt);
+if(tg!=null&&pk!=null&&r.tr!=null){const rr={...r,u:pk,tg};det.append(tabel(rr));if(L)det.append(cap());else bayar(det,rr,`${B[k]} ${AY}`)}
+else{const c=document.createElement("p");c.style.cssText="padding:10px;border:2px solid #b45309;border-radius:10px;background:#fff7ed;color:#92400e;font-weight:700";const bl=`${B[(k+11)%12]} ${k?AY:AY-1}`;c.textContent="Tagihan belum bisa dihitung: "+(!pr?`angka ${bl} belum ada.`:r.a<pr.a?`angka lebih kecil dari ${bl} (${pr.a} m³).`:"tarif belum ditentukan.")+" Hubungi petugas.";det.append(c)}
+if(r.p){const im=new Image();im.src=r.p;im.alt="Foto meteran";im.title="Ketuk untuk perbesar";im.onclick=()=>im.classList.toggle("penuh");det.append(im)}det.scrollIntoView({behavior:"smooth",block:"nearest"})};else c.disabled=true;
 g.append(c)})}catch(e){if(tk===AT)det.textContent="Album belum bisa dimuat. Coba lagi."}}
 $("al").onclick=album;
 </script><script>(function(){const $=s=>document.querySelector(s);
