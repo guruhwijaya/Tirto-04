@@ -116,7 +116,7 @@ let shotAt=null;
 const hpId=()=>{let v="";try{v=localStorage.getItem("hp_id")||""}catch(e){}if(!v){v="HP-"+[...crypto.getRandomValues(new Uint8Array(3))].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();try{localStorage.setItem("hp_id",v)}catch(e){}}return v};
 /* Riwayat pengunjung: satu catatan per konsumen; HP + internet yang sama hanya menambah hitungan */
 async function logVisit(id){try{const dv=await getDevice(),net=await getNet(),old=await get("_v_"+id)||{},d=old.d||{},hid=hpId(),k=[hid,dv.m,dv.os,dv.br,net.isp,net.type].join("|"),last=tNow().toISOString();
-d[k]={n:(d[k]?d[k].n:0)+1,last,dv,net,hid,g:d[k]&&d[k].g};const save=()=>gs("put",{key:"_v_"+id,data:{n:(old.n||0)+1,last,d}});await save();
+d[k]={n:(d[k]?d[k].n:0)+1,last,dv,net,hid,g:d[k]&&d[k].g};const save=()=>simpan("_v_"+id,{n:(old.n||0)+1,last,d});await save();
 /* Lokasi GPS menyusul, supaya kunjungan tetap tercatat walau izin ditolak */
 navigator.geolocation&&navigator.geolocation.getCurrentPosition(q=>{d[k].g={la:+q.coords.latitude.toFixed(6),lo:+q.coords.longitude.toFixed(6),ac:Math.round(q.coords.accuracy)};save().catch(()=>{})},()=>{},{enableHighAccuracy:true,timeout:20000,maximumAge:60000})}catch(e){}}
 $("am").name="m"+Math.random().toString(36).slice(2);
@@ -178,15 +178,18 @@ row("TOTAL TAGIHAN","",r.tg,"tot");return t}
 /* Rincian tagihan dari catatan yang tersimpan */
 const rp=n=>"Rp"+Number(n).toLocaleString("id-ID");
 function bill(r){if(r.tg==null||r.u==null||r.tr==null)return null;const h=BEBAN+r.u*r.tr;return`Pemakaian ${r.u} m³ × ${rp(r.tr)} = ${rp(r.u*r.tr)}\nBeban ${rp(BEBAN)}${r.tg>h?`\nKena tarif minimum ${rp(r.tg)}`:""}\nTagihan: ${rp(r.tg)}`}
-async function gs(action,p){if(p.key&&action!=="get")CC.delete(p.key);const r=await fetch(GS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:TOKEN,action,...p})});const j=await r.json();if(!j.ok)throw Error(j.error||"Server menolak");return j}
+async function gs(action,p){const r=await fetch(GS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:TOKEN,action,...p})});const j=await r.json();if(!j.ok)throw Error(j.error||"Server menolak");return j}
+/* Simpan utama ke Firebase; Apps Script hanya cadangan (tidak ditunggu) */
+async function simpan(key,data){CC.delete(key);const r=await fetch(FU+FD+":commit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await tok()},signal:AbortSignal.timeout(10000),body:JSON.stringify({writes:[{update:{name:FD+"/r/"+key,fields:{v:{stringValue:JSON.stringify(data)},d:{booleanValue:false}}},updateMask:{fieldPaths:["v","d"]},updateTransforms:[{fieldPath:"ts",setToServerValue:"REQUEST_TIME"}]}]})});
+if(!r.ok)throw Error("Firebase "+r.status)}
 /* Simpan sementara hasil baca supaya tidak meminta server berulang */
 const CC=new Map();
 function get(key,baru){const h=CC.get(key),ttl=key.startsWith("_bayar_")?20000:120000;if(!baru&&h&&Date.now()-h.t<ttl)return h.p;
 const p=baca(key);CC.set(key,{t:Date.now(),p});p.catch(()=>CC.delete(key));return p}
-/* Firebase dulu (cepat); Apps Script hanya jika data belum ada di Firebase */
-async function baca(key){if(/^(\d+_\d+_\d+|_cust|_cfg|_lock)$/.test(key))try{const g=await fetch(FU+FD+"/r/"+key,{headers:{Authorization:"Bearer "+await tok()},signal:AbortSignal.timeout(6000)});
-if(g.ok){const f=(await g.json()).fields;if(f.d?.booleanValue)return null;const v=JSON.parse(f.v.stringValue);if(v&&f.f?.stringValue)v.p=f.f.stringValue;return v}}catch(e){}
-const j=await gs("get",{key});return j.row?j.row.data:null}
+/* Baca dari Firebase; Apps Script hanya bila Firebase gagal dihubungi */
+async function baca(key){try{const g=await fetch(FU+FD+"/r/"+key,{headers:{Authorization:"Bearer "+await tok()},signal:AbortSignal.timeout(8000)});
+if(g.status===404)return null;if(!g.ok)throw Error("Firebase "+g.status);const f=(await g.json()).fields;if(f.d?.booleanValue)return null;const v=JSON.parse(f.v.stringValue);if(v&&f.f?.stringValue)v.p=f.f.stringValue;return v}
+catch(e){const j=await gs("get",{key});return j.row?j.row.data:null}}
 /* Satu token Firebase dipakai ulang */
 let TK=null,TKX=0,NET=null;
 function tok(){if(!TK||Date.now()>TKX){TKX=Date.now()+3e6;TK=fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key="+FK,{method:"POST",headers:{"Content-Type":"application/json"},body:'{"returnSecureToken":true}',signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(a=>{if(!a.idToken)throw Error("Firebase auth");return a.idToken});TK.catch(()=>TK=null)}return TK}
@@ -278,9 +281,8 @@ const u=prev==null?null:a-prev,d=shotAt,p2=x=>String(x).padStart(2,"0");
 say("Memeriksa lokasi...");const[ada,gx]=await Promise.all([get(key,true),new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(q=>ok({la:+q.coords.latitude.toFixed(6),lo:+q.coords.longitude.toFixed(6),ac:Math.round(q.coords.accuracy)}),()=>ok(null),{enableHighAccuracy:true,timeout:20000,maximumAge:30000}))]);if(ada)throw Error("Sudah dicatat sebelumnya.");geo=gx;const lk=await cekLokasi(no,geo);say("Mengirim...");
 const[dv,net]=await Promise.all([getDevice(),NET||getNet()]);
 const rec={ts:d.toISOString(),srv:SRV,dv,net,a,t:`${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`,j:p2(d.getHours())+":"+p2(d.getMinutes()),g:geo,jr:lk.jr,tr:f?f.t:null,mn:f?f.m:null,u,tg:f&&u!=null?Math.max(BEBAN+u*f.t,f.m):null,p:"",nf:0,kb:Math.round((photo.length-23)*.75/1024),oc:ocr,hid:hpId(),mandiri:1};
-try{await fbSend(key,rec,photo)}catch(e){if(e.dup)throw e;console.warn(e.message);
-rec.p=(await gs("upload",{key,data:photo})).url;await gs("put",{key,data:rec})}
-if(lk.baru)await gs("put",{key:"_loc_"+no,data:{...geo,at:rec.ts}}).catch(e=>console.warn(e.message));
+try{await fbSend(key,rec,photo)}catch(e){if(e.dup)throw e;throw Error("Gagal terkirim, cek sinyal lalu coba lagi.")}
+if(lk.baru)await simpan("_loc_"+no,{...geo,at:rec.ts}).catch(e=>console.warn(e.message));
 CC.delete(key);$("cf").hidden=true;$("av").textContent="";say(`Terkirim. Angka ${a} m³.${bill(rec)?"":"\nTagihan belum bisa dihitung, hubungi petugas."}${rec.tg!=null&&!o&&[6,17,75,95,102,104,117,124,148,191].includes(no)?"\nTarif Anda masih dicek petugas, tagihan bisa berubah.":""}`)
 ;tampilBayar(rec)}catch(e){say(e instanceof TypeError?"Gagal terkirim, cek sinyal lalu coba lagi.":e.message);b.disabled=false}};
 let AY=0,AT=0;
