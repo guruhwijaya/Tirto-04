@@ -170,7 +170,7 @@ g.addEventListener("contextmenu",function(e){e.preventDefault()})})()</script>
   <label>Foto meteran</label>
   <label class="pic" id="pc" style="font-weight:400;margin:0;position:relative"><span id="ph" style="text-align:center;padding:8px 12px">📷 Ketuk untuk memotret meteran<br><b style="display:block;margin-top:10px;font-size:1.35em;font-weight:900;color:#d32f2f;letter-spacing:.02em;line-height:1.3">LEK MOTO SENG JELAS, OJO KESUSU CEK ORA NGEBLUR</b></span><img id="pv" class="hide" alt="Foto meteran"><span id="pr" class="rt hide">Ketuk untuk ambil ulang</span><input id="ft" type="file" accept="image/*" capture="environment" style="position:absolute;inset:0;width:100%;height:100%;opacity:0"></label>
   <label class="xk hide" id="nofw"><input type="checkbox" id="nof">Isi tanpa foto (khusus Admin, untuk data bulan sebelumnya)</label>
-  <div class="sp"></div><button class="btn p" id="sv" style="width:100%">Simpan</button>
+  <div class="sp"></div><button class="btn p" id="sv" style="width:100%">Simpan</button><a id="hub" class="btn hide" target="_blank" rel="noopener" style="display:block;margin-top:8px;text-align:center;text-decoration:none">Salah input / mau hapus? Hubungi admin</a>
   <p class="info" id="ms"></p>
   <details class="ex"><summary>Panduan jadwal</summary><div class="gd" id="gd"></div></details>
  </section>
@@ -248,7 +248,7 @@ g.addEventListener("contextmenu",function(e){e.preventDefault()})})()</script>
  </section>
  <footer class="cp">©SAMGUR</footer>
 </div>
-<div id="big"><div class="bh"><button class="btn" id="bc">✕ Tutup</button><span id="bk"></span><span style="width:84px"></span></div><div id="bz"><img id="bi" alt="Foto meteran" draggable="false"></div><div class="hint">Cubit atau ketuk 2× untuk zoom · geser ke samping untuk pindah bulan</div><div class="bn2"><button class="btn" id="bp">‹ Sebelumnya</button><button class="btn" id="bq">Berikutnya ›</button></div><div id="bt"></div><div id="bmv" class="hide"><div class="mvt">Salah bulan? Pindahkan catatan ini (khusus Admin)</div><div class="mvr"><select id="bmm"></select><select id="bmy"></select><button class="btn" id="bmb">Pindahkan</button></div><div class="mvs" id="bms"></div></div><button class="btn dng" id="bd">🗑 Hapus foto ini</button></div>
+<div id="big"><div class="bh"><button class="btn" id="bc">✕ Tutup</button><span id="bk"></span><span style="width:84px"></span></div><div id="bz"><img id="bi" alt="Foto meteran" draggable="false"></div><div class="hint">Cubit atau ketuk 2× untuk zoom · geser ke samping untuk pindah bulan</div><div class="bn2"><button class="btn" id="bp">‹ Sebelumnya</button><button class="btn" id="bq">Berikutnya ›</button></div><div id="bt"></div><div id="bmv" class="hide"><div class="mvt">Salah bulan? Pindahkan catatan ini (khusus Admin)</div><div class="mvr"><select id="bmm"></select><select id="bmy"></select><button class="btn" id="bmb">Pindahkan</button></div><div class="mvs" id="bms"></div></div><a class="btn hide" id="bwa" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Mau ubah/hapus? Hubungi admin</a><button class="btn dng" id="bd">🗑 Hapus foto ini</button></div>
 </main>
 <div id="prt"></div>
 <div id="pvw" class="hide"><div class="pvh"><b id="pvt">PDF</b><span><button class="btn" id="pvs">Kirim</button><button class="btn" id="pvd">Unduh</button><button class="btn xo" id="pvc">Tutup</button></span></div><div class="pvb" id="pvb"></div></div>
@@ -378,7 +378,7 @@ const opts=(el,list,ph)=>{el.innerHTML=(ph?'<option value="">'+ph+'</option>':''
 const NN=N.map((t,i)=>(i+1)+". "+t);opts($("#nm"),NN,"Pilih nama konsumen");opts($("#an"),NN,"Pilih nama konsumen");opts($("#bl"),B);opts($("#pm"),B);
 $("#bl").value=now.getMonth();
 $("#tg").value=String(now.getDate()).padStart(2,"0")+"/"+String(now.getMonth()+1).padStart(2,"0")+"/"+now.getFullYear();
-function enter(r){role=r;document.querySelectorAll("nav [data-v=album],nav [data-v=prog]").forEach(b=>b.classList.toggle("hide",r!=="admin"));sync();devPing(r);$("#login").classList.add("hide");$("#app").classList.remove("hide");$("#na").classList.toggle("hide",r!=="admin");$("#nofw").classList.toggle("hide",r!=="admin");$("#edw").classList.toggle("hide",r!=="admin");$("#ed").checked=false;$("#nof").checked=false;$("#pc").classList.remove("hide");rebuild();$("#lp").value="";$("#le").textContent=""}
+function enter(r){role=r;document.querySelectorAll("nav [data-v=album],nav [data-v=prog]").forEach(b=>b.classList.remove("hide"));document.querySelector("#v-prog details.ex").classList.toggle("hide",r!=="admin");$("#hub").classList.toggle("hide",r==="admin");sync();devPing(r);$("#login").classList.add("hide");$("#app").classList.remove("hide");$("#na").classList.toggle("hide",r!=="admin");$("#nofw").classList.toggle("hide",r!=="admin");$("#edw").classList.toggle("hide",r!=="admin");$("#ed").checked=false;$("#nof").checked=false;$("#pc").classList.remove("hide");rebuild();$("#lp").value="";$("#le").textContent=""}
 const hx=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 async function hp(pin,salt){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);return hx(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(salt),iterations:100000},k,256))}
 async function mkpin(pin){const s=hx(crypto.getRandomValues(new Uint8Array(8)));return{s,h:await hp(pin,s)}}
@@ -403,7 +403,7 @@ $("#rkb").onclick=async()=>{const v=$("#rkp").value,e=$("#rke");
   e.textContent="";$("#rkp").value="";ls.s("rekap_ok",String(Date.now()));location.href=REKAP_URL};
 $("#rkp").onkeydown=ev=>{if(ev.key==="Enter")$("#rkb").click()};
 $("#out").onclick=()=>{try{localStorage.removeItem("sesi")}catch(e){}role=null;$("#ed").checked=false;$("#edw").classList.add("hide");$("#nof").checked=false;$("#nofw").classList.add("hide");$("#pc").classList.remove("hide");$("#big").style.display="none";$("#app").classList.add("hide");$("#login").classList.remove("hide");show("catat",1)};
-let CV="catat";function show(v,np){if(role!=="admin"&&(v==="album"||v==="prog"))v="catat";if(!np&&v!==CV){try{history.pushState({v:v},"")}catch(e){}}CV=v;if(v==="catat")rebuild();if(v==="admin"){setTimeout(devRender,0);fbUI(1);$("#mx").value=MAXU;jdFill()}["catat","album","prog","admin"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="album")album();if(v==="prog")prog();if(v==="admin")count()}
+let CV="catat";function show(v,np){if(!np&&v!==CV){try{history.pushState({v:v},"")}catch(e){}}CV=v;if(v==="catat")rebuild();if(v==="admin"){setTimeout(devRender,0);fbUI(1);$("#mx").value=MAXU;jdFill()}["catat","album","prog","admin"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="album")album();if(v==="prog")prog();if(v==="admin")count()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 async function info(){const i=$("#nm").value;$("#no").value=i===""?"":+i+1;const el=$("#inf"),mh=$("#mh");el.className="info";mh.textContent="";
  if(i===""){el.textContent="";return}
@@ -425,6 +425,15 @@ $("#ft").onchange=e=>{const f=e.target.files[0];if(!f)return;PT=tNow();PL=getLoc
 $("#ed").onchange=()=>{$("#nm").value="";$("#am").value="";$("#ms").textContent="";rebuild()};
 $("#nm").addEventListener("change",async()=>{if(!($("#ed").checked&&role==="admin"))return;const i=$("#nm").value;if(i==="")return;const m=+$("#bl").value,r=await get(key(+i+1,yearFor(m),m));if(r&&typeof r==="object"){$("#am").value=r.a;const ms=$("#ms");ms.className="info";ms.textContent="Mengedit catatan yang sudah ada"+(r.p?". Foto lama dipertahankan kalau tidak memotret ulang.":" (tanpa foto).");info()}});
 $("#nof").onchange=()=>{$("#pc").classList.toggle("hide",$("#nof").checked)};
+/* Petugas: hanya lihat dan catat; ubah/hapus lewat admin */
+const waAdmin=t=>"https://wa.me/6282234398500?text="+encodeURIComponent(t);
+$("#hub").onclick=e=>{const i=$("#nm").value,m=+$("#bl").value;e.currentTarget.href=waAdmin(`Mohon dihapus/diubah catatan meter:\n${i===""?"No/Nama: ":`No ${+i+1} - ${N[i]}`}\nBulan ${B[m]} ${yearFor(m)}\nAlasan: `)};
+function yakin(teks){return new Promise(ok=>{const d=document.createElement("div");d.style.cssText="position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+const k=document.createElement("div");k.style.cssText="background:#fff;color:#0b2a63;border-radius:14px;padding:16px;width:100%;max-width:360px;max-height:90%;overflow:auto";
+const p=document.createElement("p");p.style.cssText="white-space:pre-line;font-weight:700;margin:0 0 10px";p.textContent=teks+"\n\nSetelah disimpan, petugas TIDAK BISA mengubah atau menghapus. Hanya admin.";k.append(p);
+if(photo){const g=document.createElement("img");g.src=photo;g.style.cssText="width:100%;border-radius:8px;margin-bottom:10px";k.append(g)}
+for(const[t,v,c]of[["Ya, sudah benar. Simpan",true,"btn p"],["Periksa lagi",false,"btn"]]){const b=document.createElement("button");b.className=c;b.textContent=t;b.style.cssText="width:100%;margin-top:8px";b.onclick=()=>{d.remove();ok(v)};k.append(b)}
+d.append(k);document.body.append(d)})}
 $("#sv").onclick=async()=>{const ms=$("#ms"),i=$("#nm").value,a=$("#am").value;ms.className="info err";
  if(i===""){ms.textContent="Pilih nama konsumen dulu.";return}
  if(a===""){ms.textContent="Isi angka meter dulu.";return}
@@ -442,7 +451,8 @@ $("#sv").onclick=async()=>{const ms=$("#ms"),i=$("#nm").value,a=$("#am").value;m
  let w="";const cu=+a-(hs[0]||0);
  if(hs.length>=3){const df=[];for(let q=0;q<hs.length-1;q++){const x=hs[q]-hs[q+1];if(x>=0)df.push(x)}const av=df.length?df.reduce((p,q)=>p+q,0)/df.length:0;if(av>0&&cu>av*2.5&&cu-av>=5)w="Pemakaian "+cu+" m3 jauh di atas rata-rata (sekitar "+Math.round(av)+" m3)."}
  if(w&&ms.dataset.wr!==k+":"+a){ms.dataset.wr=k+":"+a;ms.className="info err";ms.textContent="⚠ "+w+" Periksa lagi angka dan foto. Ketuk Simpan lagi jika memang benar.";return}ms.dataset.wr="";
- ms.className="info";ms.textContent="Mengambil lokasi...";const g=PL?await Promise.race([PL,new Promise(r=>setTimeout(()=>r(null),19000))]):null,tm=PT||new Date();
+ if(role!=="admin"){const q=await prevR(+i+1,y,m);if(!await yakin(`No ${+i+1} - ${N[i]}\n${B[m]} ${y}\nAngka meter: ${a}`+(q!=null?`\nBulan lalu: ${q}, pakai ${+a-q} m³`:""))){ms.textContent="Belum disimpan.";return}if($("#nm").value!==i||$("#am").value!==a||await get(k)){ms.textContent="Data berubah. Periksa lagi.";return}}
+  ms.className="info";ms.textContent="Mengambil lokasi...";const g=PL?await Promise.race([PL,new Promise(r=>setTimeout(()=>r(null),19000))]):null,tm=PT||new Date();
  const pv0=await prevR(+i+1,y,m),f0=tf(+i+1),u0=pv0==null?null:+a-pv0,tg0=u0==null||u0<0?null:bil(+i+1,u0,f0);
  const kp=!photo&&ex0,pf=photo?addExif(photo,tm,g):(ex0&&ex0.p)||"",dv=kp?ex0.dv:await getDevice(),net=kp?ex0.net:await getNet();
   await put(k,{ts:kp?ex0.ts:tm.toISOString(),srv:kp?ex0.srv:SRV,dv,net,mandiri:ex0&&ex0.mandiri,hid:ex0&&ex0.hid,oc:ex0&&ex0.oc,a:+a,t:kp?ex0.t:$("#tg").value,j:kp?ex0.j:String(tm.getHours()).padStart(2,"0")+":"+String(tm.getMinutes()).padStart(2,"0"),g:kp?ex0.g:g,tr:f0?f0.t:null,mn:f0?f0.m:null,u:u0,tg:tg0,p:pf,nf:pf?0:1,kb:photo?Math.round((photo.length-23)*.75/1024):(ex0&&ex0.kb)||0});PL=PT=null;
@@ -476,7 +486,7 @@ async function showBig(m,first){const A=ALB;if(!A)return;const r=A.recs[m];if(!r
  if(r.p){const sp2=document.createElement("span"),dt=String(r.p).startsWith("data:");sp2.textContent=r.kb?r.kb+" KB":dt?Math.round((r.p.length-23)*.75/1024)+" KB":"menghitung…";row("Ukuran foto",sp2);
   if(!r.kb&&!dt){fetch(r.p).then(x=>x.blob()).then(b=>{if(tk===BTK)sp2.textContent=Math.round(b.size/1024)+" KB"}).catch(()=>{if(tk===BTK)sp2.textContent="tidak diketahui (foto lama)"})}}}
 
-function mvInit(m){const w=$("#bmv");if(!w)return;const on=role==="admin";w.classList.toggle("hide",!on);if(!on)return;
+function mvInit(m){const w=$("#bmv");if(!w)return;const on=role==="admin";w.classList.toggle("hide",!on);$("#bd").classList.toggle("hide",!on);const h=$("#bwa");h.classList.toggle("hide",on);if(!on){const c=String(cur).split("_");h.href=waAdmin(`Mohon dihapus/diubah catatan meter:\nNo ${c[0]} - ${N[+c[0]-1]}\nBulan ${B[+c[2]]} ${c[1]}\nAlasan: `)}if(!on)return;
  const sm=$("#bmm"),sy=$("#bmy");if(sm.options.length!==12)sm.innerHTML=B.map((x,k)=>'<option value="'+k+'">'+x+'</option>').join("");
  if(sy.options.length!==AY1-AY0+1)sy.innerHTML=Array.from({length:AY1-AY0+1},(_,k)=>"<option>"+(AY0+k)+"</option>").join("");
  sm.value=m;sy.value=ay;const b=$("#bmb");b.textContent="Pindahkan";b.dataset.ow="";const i=$("#bms");i.textContent="";i.style.color="#ffb4b4"}
@@ -529,7 +539,7 @@ $("#yt").onchange=()=>{ay=+$("#yt").value;album()};$("#an").onchange=album;$("#a
 function closeBig(){const b=$("#big");if(b.style.display!=="flex")return;if(history.state&&history.state.big){history.back()}else b.style.display="none"}
 $("#bc").onclick=closeBig;
 async function ldel(k){mem.delete(k);if(db){try{await rq(db.transaction("r","readwrite").objectStore("r").delete(k))}catch(e){}}}
-$("#bd").onclick=async()=>{if(!cur)return;const b=$("#bd"),ck=cur.split("_");if(await isLocked(+ck[1],+ck[2])){b.textContent="Bulan ini dikunci";setTimeout(()=>{b.textContent="🗑 Hapus foto ini"},2500);return}if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Ketuk lagi untuk hapus";setTimeout(()=>{delete b.dataset.arm;b.textContent="🗑 Hapus foto ini"},4000);return}delete b.dataset.arm;b.textContent="🗑 Hapus foto ini";await del(cur);cur=null;closeBig();album()};
+$("#bd").onclick=async()=>{if(role!=="admin"||!cur)return;const b=$("#bd"),ck=cur.split("_");if(await isLocked(+ck[1],+ck[2])){b.textContent="Bulan ini dikunci";setTimeout(()=>{b.textContent="🗑 Hapus foto ini"},2500);return}if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Ketuk lagi untuk hapus";setTimeout(()=>{delete b.dataset.arm;b.textContent="🗑 Hapus foto ini"},4000);return}delete b.dataset.arm;b.textContent="🗑 Hapus foto ini";await del(cur);cur=null;closeBig();album()};
 $("#pm").value=now.getMonth();$("#pm").onchange=()=>{if(!PYM)$("#py").value=yearFor(+$("#pm").value);prog()};$("#ex2").onclick=()=>{$("#ex").onclick();$("#am3").textContent="Jika unduhan berhasil, file ada di folder Download. Kirim file itu ke admin."};
 let RM=false;
 let ORI=(()=>{try{return localStorage.getItem("tu_ori")==="p"?"p":"l"}catch(e){return"l"}})();
