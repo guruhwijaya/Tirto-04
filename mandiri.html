@@ -87,7 +87,7 @@ table.tg tr.tot td{background:#0b2a66;color:#fff;font-size:20px;font-weight:900}
 <div id="f"><label>1. Foto meteran (langsung dari kamera)</label><div id="vw" hidden><video id="vd" playsinline muted hidden></video><i></i></div><p id="hint" class="hn" hidden>Pas-kan deretan angka hitam di dalam kotak kuning.</p><img id="pv" alt="Foto meteran" hidden>
 <button type="button" id="fl" hidden></button>
 <button type="button" id="cam">Buka kamera</button>
-<div id="s3" hidden><label for="am">2. Angka meter (m³)</label><input id="am" inputmode="numeric" maxlength="6"><p id="oi" class="hn" role="status"></p>
+<div id="s3" hidden><label for="am">2. Angka meter (m³)</label><input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" id="am" maxlength="6"><p id="oi" class="hn" role="status"></p>
 <button id="sv">Periksa lalu kirim</button></div></div>
 <div id="cf" hidden><h2>Sudah benar?</h2><p>Setelah dikirim <b>tidak bisa diubah</b>. Hanya admin yang bisa mengedit atau menghapus.</p><img id="ci" alt="Foto yang akan dikirim" style="max-width:100%"><p id="ct" style="font-size:2em;font-weight:800;text-align:center;margin:8px 0"></p>
 <label style="display:flex;gap:10px"><input type="checkbox" id="ok" style="width:24px;height:24px;flex:none">Saya sudah cocokkan angka dengan foto dan yakin benar.</label>
@@ -119,6 +119,7 @@ async function logVisit(id){try{const dv=await getDevice(),net=await getNet(),ol
 d[k]={n:(d[k]?d[k].n:0)+1,last,dv,net,hid,g:d[k]&&d[k].g};const save=()=>gs("put",{key:"_v_"+id,data:{n:(old.n||0)+1,last,d}});await save();
 /* Lokasi GPS menyusul, supaya kunjungan tetap tercatat walau izin ditolak */
 navigator.geolocation&&navigator.geolocation.getCurrentPosition(q=>{d[k].g={la:+q.coords.latitude.toFixed(6),lo:+q.coords.longitude.toFixed(6),ac:Math.round(q.coords.accuracy)};save().catch(()=>{})},()=>{},{enableHighAccuracy:true,timeout:20000,maximumAge:60000})}catch(e){}}
+$("am").name="m"+Math.random().toString(36).slice(2);
 const say=t=>$("ms").textContent=t;
 /* Jadwal mandiri: tanggal 23 sampai akhir bulan */
 const MULAI=23,akhir=d=>new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),buka=()=>tNow().getDate()>=MULAI;
@@ -325,4 +326,16 @@ $("al").onclick=album;
  new MutationObserver(go).observe($("#login"),{attributes:true,attributeFilter:["class"]});document.addEventListener("visibilitychange",()=>{if(vis())go()});addEventListener("resize",()=>{rs();if(rm&&vis())draw(2500)});go()})();
 function tick(){const d=new Date(),p=n=>String(n).padStart(2,"0");$("#ck b").textContent=p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());$("#ck span").textContent=d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
 tick();setInterval(tick,1000)})();</script>
+<script>/* Matikan saran isian di semua kolom */
+(function(){const mati=i=>{if(i.tagName!=="INPUT"||/^(file|checkbox|radio|button|hidden)$/.test(i.type)||i.dataset.ns)return;i.dataset.ns=1;i.autocomplete=i.type==="password"?"new-password":"off";i.setAttribute("autocorrect","off");i.spellcheck=false;i.name="x"+Math.random().toString(36).slice(2)};
+document.querySelectorAll("input").forEach(mati);document.addEventListener("focusin",e=>mati(e.target))})();</script>
+<script>/* Tombol back HP: mundur satu layar */
+(function(){const q=i=>document.getElementById(i);let jaga=false;
+const lapis=()=>q("qov")?"qov":q("av").childNodes.length?"av":!q("s2").hidden&&!q("cf").hidden?"cf":!q("s2").hidden?"s2":"";
+const pasang=()=>{if(!jaga&&lapis()){history.pushState({jaga:1},"");jaga=true}};
+new MutationObserver(pasang).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden"]});
+addEventListener("popstate",()=>{jaga=false;const l=lapis();
+if(!l){history.back();return}
+if(l==="qov")q("qov").remove();else if(l==="av"){AT++;q("av").textContent=""}else if(l==="cf")q("no").click();else{stop();location.reload();return}
+pasang()})})();</script>
 </body></html>
