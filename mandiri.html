@@ -146,11 +146,19 @@ if(q.sharp<60)return say("Foto buram. Tahan HP dengan diam, lalu ambil lagi.");
 shot(v,v.videoWidth,v.videoHeight);stop();b.textContent="Foto ulang";$("s3").hidden=false;readMeter(c);return}
 b.disabled=true;SEQ++;photo="";$("s3").hidden=true;$("pv").hidden=true;$("am").value="";
 try{say("Mencari lokasi...");geo=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(q=>ok({la:+q.coords.latitude.toFixed(6),lo:+q.coords.longitude.toFixed(6),ac:Math.round(q.coords.accuracy)}),no,{enableHighAccuracy:true,timeout:20000,maximumAge:0}));say("");await openCam();b.textContent="Ambil foto"}catch(e){b.textContent="Buka kamera";say("Lokasi dan kamera wajib diizinkan (pakai Chrome atau Safari, GPS aktif). Atau hubungi petugas.")}b.disabled=false};
-$("sv").onclick=()=>{const v=$("am").value.trim(),a=+v;
+let OKW="";
+const awas=t=>{say(t);const e=$("ms");e.style.cssText="color:#b91c1c;background:#fff;border:2px solid;border-radius:10px;padding:10px;font-weight:700";e.scrollIntoView({block:"nearest"})};
+$("sv").onclick=async()=>{const v=$("am").value.trim(),a=+v;$("ms").style.cssText="";
+if(v.startsWith("-"))return awas("❌ Angka meter tidak valid (minus). Tidak bisa disimpan. Periksa lagi angka meter.");
 if(!/^\d+$/.test(v))return say("Isi angka meter, hanya angka.");
 if(!photo)return say("Ambil foto meteran dulu.");
-if(prev!=null&&a<prev)return say("Angka lebih kecil dari bulan lalu. Periksa lagi.");
-if(prev!=null&&a-prev>maxu)return say("Pemakaian terlalu besar. Periksa angka atau hubungi petugas.");
+if(prev!=null&&a<prev)return awas(`❌ Angka meter (${a}) lebih kecil dari bulan lalu (${prev}), hasilnya minus ${a-prev} m³. Tidak bisa disimpan. Periksa lagi angka meter dan foto.`);
+if(prev!=null&&a-prev>maxu)return awas(`⛔ Pemakaian tidak wajar: ${a-prev} m³ (bulan lalu ${prev}, sekarang ${a}). Batas maksimal ${maxu} m³, jadi tidak bisa disimpan. Periksa lagi angka meter dan foto, atau hubungi petugas.`);
+/* Peringatan bila jauh di atas rata-rata, sama seperti petugas */
+$("sv").disabled=true;try{const hs=[];for(let i=1;i<=4;i++){const r=await get(`${no}_${m-i<0?y-1:y}_${(m-i+12)%12}`);if(!r)break;hs.push(r.a)}
+if(hs.length>=3){const df=[];for(let q=0;q<hs.length-1;q++){const x=hs[q]-hs[q+1];if(x>=0)df.push(x)}const av=df.length?df.reduce((p,q)=>p+q,0)/df.length:0,cur=a-hs[0];
+if(av>0&&cur>av*2.5&&cur-av>=5&&OKW!==v){OKW=v;return awas(`⚠ Pemakaian ${cur} m³ jauh di atas rata-rata (sekitar ${Math.round(av)} m³). Periksa lagi angka dan foto. Ketuk Simpan lagi jika memang benar.`)}}}catch(e){}finally{$("sv").disabled=false}
+if($("am").value.trim()!==v)return;
 say("");$("ci").src=photo;$("ct").textContent=a+" m³"+(prev!=null?` (pakai ${a-prev})`:"");$("ok").checked=false;$("go").disabled=true;$("f").hidden=true;$("cf").hidden=false};
 $("ok").onchange=()=>$("go").disabled=!$("ok").checked;
 $("no").onclick=()=>{$("cf").hidden=true;$("f").hidden=false};
