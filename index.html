@@ -989,6 +989,7 @@ async function fbPull(){if(!ls.g("fbv2","")){ls.s("fbsince",new Date(Date.now()-
    const cur=await get(id);
    if(f2.d&&f2.d.booleanValue){if(cur!=null){await ldel(id);ch=true}continue}
    let v;try{v=JSON.parse((f2.v&&f2.v.stringValue)||"null")}catch(e){continue}if(v==null)continue;
+   if(v&&typeof v==="object"&&f2.f&&f2.f.stringValue)v.p=f2.f.stringValue;
    if(v&&typeof v==="object"&&!v.p&&cur&&typeof cur==="object"&&cur.p)v.p=cur.p;
    if(JSON.stringify(cur)!==JSON.stringify(v)){await lput(id,v);fbHot(id);ch=true}}
   since=(rows[rows.length-1].document.fields.ts||{}).timestampValue||since;ls.s("fbsince",since);if(rows.length<500)break}
