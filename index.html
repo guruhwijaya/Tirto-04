@@ -1049,23 +1049,39 @@ $("#aksandi").onkeydown=e=>{if(e.key==="Enter")$("#akbuka").click()};
 $("#akhapus").onclick=()=>{AKD=[];akTampil();toast("Daftar dikunci.")};
 $("#out").addEventListener("click",()=>{AKD=[];$("#akl").textContent="";$("#akcari").value=""});
 $("#rlbt").onclick=async()=>{const n=+$("#rlno").value;if(role!=="admin"||!(n>0))return toast("Isi nomor konsumen.");await put("_loc_"+n,{});toast("Titik meteran No "+n+" direset.")};
+const kotakRiwayat=mandiri=>{const el=document.createElement("div");el.style.cssText=`padding:10px;margin-bottom:10px;border:2px solid ${mandiri?"#15803d":"#b45309"};background:${mandiri?"#e3f6e8":"#fff1dc"};color:#0b1f3a;border-radius:10px;white-space:pre-line;font-size:14px`;return el};
+/* bagian lipat; isinya baru dibuat saat dibuka */
+function lipat(induk,judul,buka,isi){const d=document.createElement("details"),j=document.createElement("summary"),b=document.createElement("div");j.textContent=judul;j.style.cssText="padding:9px 10px;margin-bottom:8px;border-radius:8px;background:#fff;color:#0b1f3a;border:1px solid var(--line);font-weight:700";b.style.paddingLeft="4px";d.append(j,b);induk.append(d);
+let sudah=false;const muat=()=>{if(sudah||!d.open)return;sudah=true;isi(b)};d.addEventListener("toggle",muat);if(buka){d.open=true;muat()}return d}
+/* Hari ini, Kemarin, tanggal bulan ini; bulan lalu dikelompokkan per bulan; tahun lalu per tahun */
+function grupWaktu(induk,daftar,waktu,kartu){const kini=new Date(),kmr=new Date(kini.getFullYear(),kini.getMonth(),kini.getDate()-1),sama=(a,b)=>a.toDateString()===b.toDateString();
+const kelompok=(L,kunci)=>{const M=new Map();for(const x of L){const t=new Date(waktu(x)||NaN),k=kunci(t);if(!M.has(k))M.set(k,{t,L:[]});M.get(k).L.push(x)}return[...M.values()]};
+const hari=(b,L)=>{for(const g of kelompok(L,t=>t.toDateString())){const t=g.t,nama=isNaN(t)?"Tanpa tanggal":sama(t,kini)?"Hari ini":sama(t,kmr)?"Kemarin":t.toLocaleDateString("id-ID",{weekday:"short",day:"numeric",month:"short",year:"numeric"});lipat(b,`${nama} · ${g.L.length}`,sama(t,kini),c=>g.L.forEach(x=>c.append(kartu(x))))}};
+const bulanIni=t=>t.getFullYear()===kini.getFullYear()&&t.getMonth()===kini.getMonth();
+for(const g of kelompok(daftar,t=>isNaN(t)||bulanIni(t)||sama(t,kmr)?"baru":t.getFullYear()===kini.getFullYear()?"b"+t.getMonth():"t"+t.getFullYear())){const t=g.t;
+if(isNaN(t)||bulanIni(t)||sama(t,kmr))hari(induk,g.L);
+else if(t.getFullYear()===kini.getFullYear())lipat(induk,`${B[t.getMonth()]} ${t.getFullYear()} · ${g.L.length}`,false,b=>hari(b,g.L));
+else lipat(induk,`Tahun ${t.getFullYear()} · ${g.L.length}`,false,b=>{for(const h of kelompok(g.L,u=>u.getMonth()))lipat(b,`${B[h.t.getMonth()]} · ${h.L.length}`,false,c=>hari(c,h.L))})}}
 $("#vs").addEventListener("toggle",async()=>{const box=$("#vsl");if(!$("#vs").open||role!=="admin")return;box.textContent="Memuat...";
 if(!DEVS){try{DEVS=await(await fetch("devices.json")).json()}catch(e){}}
 const L=[...await lall()].filter(([k,r])=>/^_v_\d+$/.test(k)&&r&&r.d).sort((a,b)=>String(b[1].last).localeCompare(String(a[1].last)));box.textContent=L.length?"":"Belum ada kunjungan.";
 const w=t=>new Date(t).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"});
-for(const[k,r]of L){const no=+k.slice(3),el=document.createElement("div");el.style.cssText="padding:10px;margin-bottom:10px;border:2px solid var(--line);border-radius:10px;white-space:pre-line;font-size:14px";
+const kartu=([k,r])=>{const no=+k.slice(3),el=kotakRiwayat(true);
 el.textContent=`${N[no-1]||"-"} (No ${no}, ${rtOf(no)}) · ${r.n}x\nTerakhir ${w(r.last)}`;
 for(const x of Object.values(r.d).sort((a,b)=>String(b.last).localeCompare(String(a.last)))){const d=x.dv||{},n=x.net||{},nm=d.m&&DEVS&&Object.hasOwn(DEVS,d.m)?DEVS[d.m]:"";
 el.append(`\n━━━━━━━━━━━━━━\n• ${nm?`${nm} (${d.m})`:d.m||"HP tidak terbaca"}${x.hid?" · "+x.hid:""}\n  ${d.os||"-"} · Browser: ${d.br||"tidak terbaca"}\n  Jaringan: ${[n.isp,n.type].filter(Boolean).join(", ")||"tidak terbaca"}\n  Lokasi: `);
 if(x.g){const l=document.createElement("a");l.href=`https://www.google.com/maps?q=${Number(x.g.la)},${Number(x.g.lo)}`;l.target="_blank";l.rel="noopener";l.textContent=`${x.g.la}, ${x.g.lo} (±${x.g.ac} m)`;el.append(l)}else el.append(n.city?n.city+" (perkiraan dari IP)":"tidak ada");
-el.append(` · ${x.n}x`)}box.append(el)}});
+el.append(` · ${x.n}x`)}return el};grupWaktu(box,L,([k,r])=>r.last,kartu)});
 $("#rw").addEventListener("toggle",async()=>{const box=$("#rwl");if(!$("#rw").open||role!=="admin")return;box.textContent="Memuat...";
 if(!DEVS){try{DEVS=await(await fetch("devices.json")).json()}catch(e){}}
-const ALL=[...await lall()].filter(([k,r])=>/^\d+_\d{4}_\d+$/.test(k)&&r),HPS={};for(const[k,r]of ALL)if(r.hid)(HPS[r.hid]=HPS[r.hid]||new Set()).add(parseInt(k));const L=ALL.sort((a,b)=>String(b[1].ts||"").localeCompare(String(a[1].ts||""))).slice(0,100);box.textContent=L.length?"":"Belum ada catatan.";
+const ALL=[...await lall()].filter(([k,r])=>/^\d+_\d{4}_\d+$/.test(k)&&r),HPS={};for(const[k,r]of ALL)if(r.hid)(HPS[r.hid]=HPS[r.hid]||new Set()).add(parseInt(k));const L=ALL.sort((a,b)=>String(b[1].ts||"").localeCompare(String(a[1].ts||"")));box.textContent=L.length?"":"Belum ada catatan.";
 const brand=m=>/^(SM|GT)-/.test(m)?"Samsung ":/^RMX/.test(m)?"Realme ":/^CPH/.test(m)?"OPPO ":/^V\d{4}/.test(m)?"vivo ":"";
-for(const[k,r]of L){const[no,y,m]=k.split("_").map(Number),d=r.dv||{},n=r.net||{},el=document.createElement("div");el.style.cssText="padding:10px;margin-bottom:10px;border:2px solid var(--line);border-radius:10px;white-space:pre-line;font-size:14px";
+const kartu=([k,r])=>{const[no,y,m]=k.split("_").map(Number),d=r.dv||{},n=r.net||{},el=kotakRiwayat(!!r.mandiri);
 const hp=d.m?(DEVS&&Object.hasOwn(DEVS,d.m)?DEVS[d.m]:brand(d.m)+d.m):"tidak terbaca";
 el.textContent=`${N[no-1]||"-"} (No ${no}, ${rtOf(no)})\n${B[m]} ${y}, ${r.mandiri?"mandiri":"petugas"}, dicatat ${r.t||"-"} ${r.j||""}${r.ts&&!r.srv?" (jam HP)":""}${r.oc!=null&&r.oc!==r.a?`\nAngka diubah: terbaca ${r.oc}, dikirim ${r.a}`:""}${r.hid?`\nTanda HP: ${r.hid}\nHP ini dipakai untuk ${HPS[r.hid].size} konsumen: No ${[...HPS[r.hid]].sort((a,b)=>a-b).slice(0,15).join(", ")}${HPS[r.hid].size>15?", ...":""}`:""}\nHP: ${hp}${d.os?", "+d.os:""}${d.br?", "+d.br:""}\nInternet: ${[n.isp,n.type,n.city].filter(Boolean).join(", ")||"tidak terbaca"}\nLokasi: `;
-if(r.g){const a=document.createElement("a");a.href=`https://www.google.com/maps?q=${Number(r.g.la)},${Number(r.g.lo)}`;a.target="_blank";a.rel="noopener";a.textContent=`${r.g.la}, ${r.g.lo} (±${r.g.ac} m)`;el.append(a)}else el.append("tidak ada");box.append(el)}});
+if(r.g){const a=document.createElement("a");a.href=`https://www.google.com/maps?q=${Number(r.g.la)},${Number(r.g.lo)}`;a.target="_blank";a.rel="noopener";a.textContent=`${r.g.la}, ${r.g.lo} (±${r.g.ac} m)`;el.append(a)}else el.append("tidak ada");return el};
+if(!L.length)return;
+for(const[judul,mandiri]of[["📱 Mandiri (konsumen)",true],["👷 Petugas",false]]){const isi=L.filter(([k,r])=>!!r.mandiri===mandiri),g=lipat(box,`${judul} · ${isi.length}`,false,b=>isi.length?grupWaktu(b,isi,([k,r])=>r.ts,kartu):b.append("Belum ada catatan."));
+g.firstChild.style.cssText+=`;background:${mandiri?"#15803d":"#b45309"};color:#fff`}});
 </script>
 </body></html>
