@@ -231,11 +231,11 @@ if(cfg&&cfg.maxu)maxu=+cfg.maxu;
 prev=last?last.a:(cu.base||{})[no]??null;
 $("who").textContent=((cu.ren||{})[no]||N[no-1])+", "+rt(no);
 $("inf").innerHTML='<div></div><small>Angka bulan lalu</small><strong></strong>';$("inf").firstChild.textContent=`${B[m]} ${y}`;$("inf").lastChild.textContent=prev==null?"belum ada":`${prev} m³`;
-$("s1").hidden=true;$("s2").hidden=false;say("");logVisit(no);
+$("s1").hidden=true;$("s2").hidden=false;say("");
 const sudah=now;
 NET=getNet();for(let k=0;k<12;k++)bulan(y,k).catch(()=>{});
 const shut=lock&&lock[y+"_"+m]?"Bulan ini sudah dikunci.":sudah?`Meter bulan ini sudah dicatat: ${sudah.a}. Tidak bisa mencatat lagi sampai bulan depan.`:!buka()?`Pencatatan dibuka tanggal ${MULAI} sampai ${akhir(d)} ${B[m]}. Anda hanya bisa melihat album.`:"";
-if(shut){$("f").hidden=true;say(shut);tampilBayar(sudah)}else $("cam").onclick()
+if(shut){logVisit(no);$("f").hidden=true;say(shut);tampilBayar(sudah)}else gerbangIzin().then(ok=>{logVisit(no);if(ok)$("cam").onclick()})
 }catch(e){say(e instanceof TypeError?"Tidak ada sambungan. Coba lagi.":e.message)}b.disabled=false};
 let stream=null,nyala=false;const stop=()=>{$("fl").hidden=true;nyala=false;stream&&stream.getTracks().forEach(t=>t.stop());stream=null;$("vd").hidden=$("vw").hidden=$("hint").hidden=true};
 async function openCam(){stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});const v=$("vd");v.srcObject=stream;v.hidden=$("vw").hidden=$("hint").hidden=false;await v.play();siapFlash(stream)}
@@ -269,8 +269,43 @@ if(stream){const v=$("vd");if(!v.videoWidth)return;const c=frame(v),q=quality(c)
 if(q.light<45)return say("Foto terlalu gelap. Cari cahaya, lalu ambil lagi.");
 if(q.sharp<60)return say("Foto buram. Tahan HP dengan diam, lalu ambil lagi.");
 shot(v,v.videoWidth,v.videoHeight);stop();b.textContent="Foto ulang";$("s3").hidden=false;readMeter(c);return}
-b.disabled=true;SEQ++;photo="";$("s3").hidden=true;$("pv").hidden=true;$("am").value="";
-try{say("Mencari lokasi...");geo=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(q=>ok({la:+q.coords.latitude.toFixed(6),lo:+q.coords.longitude.toFixed(6),ac:Math.round(q.coords.accuracy)}),no,{enableHighAccuracy:true,timeout:20000,maximumAge:0}));say("");await openCam();b.textContent="📷 Ambil foto"}catch(e){b.textContent="Buka kamera";say("Lokasi dan kamera wajib diizinkan (pakai Chrome atau Safari, GPS aktif). Atau hubungi petugas.")}b.disabled=false};
+b.disabled=true;if(!await gerbangIzin()){b.disabled=false;say("Izinkan lokasi dan kamera untuk mencatat.");return}SEQ++;photo="";$("s3").hidden=true;$("pv").hidden=true;$("am").value="";
+try{say("Mencari lokasi...");geo=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(q=>ok({la:+q.coords.latitude.toFixed(6),lo:+q.coords.longitude.toFixed(6),ac:Math.round(q.coords.accuracy)}),no,{enableHighAccuracy:true,timeout:20000,maximumAge:0}));say("");await openCam();b.textContent="📷 Ambil foto"}catch(e){b.textContent="Buka kamera";stop();say("Lokasi dan kamera wajib diizinkan. Atau hubungi petugas.");gerbangIzin(e).then(ok=>{if(ok)$("cam").onclick()})}b.disabled=false};
+/* IZIN KAMERA + LOKASI: popup hanya muncul bila belum diizinkan / diblokir */
+const izinStatus=async n=>{try{return(await navigator.permissions.query({name:n})).state}catch(e){return"?"}};
+const UA=navigator.userAgent,DALAM=/FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|; wv\)/i.test(UA),IOS=/iPhone|iPad|iPod/.test(UA);
+function caraBuka(){return IOS?"iPhone:\n1. Pengaturan > Privasi & Keamanan > Layanan Lokasi: AKTIF, Safari: Saat Digunakan.\n2. Pengaturan > Safari (di iOS baru: Aplikasi > Safari) > Kamera dan Lokasi: Izinkan.\n3. Kembali ke sini, ketuk Muat ulang."
+:"Android:\n1. Ketuk ikon gembok / pengaturan di kiri alamat web.\n2. Pilih Izin > Kamera dan Lokasi > Izinkan.\n3. Jika tetap gagal: Pengaturan HP > Aplikasi > Chrome > Izin > izinkan Kamera dan Lokasi.\n4. Nyalakan GPS, lalu ketuk Muat ulang."}
+function pesanIzin(e){if(DALAM||!navigator.mediaDevices||!navigator.geolocation)return"Browser ini tidak mendukung kamera. Salin link, lalu buka di Chrome (Android) atau Safari (iPhone).";
+if(e.code===1)return"LOKASI diblokir.\n\n"+caraBuka();
+if(e.code===2||e.code===3)return"Lokasi belum terbaca. Nyalakan GPS, pindah ke tempat terbuka, lalu coba lagi.";
+if(e.name==="NotAllowedError"||e.name==="SecurityError")return"KAMERA diblokir.\n\n"+caraBuka();
+if(e.name==="NotReadableError")return"Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.";
+return"Kamera tidak bisa dibuka. Coba Chrome atau Safari, atau hubungi petugas."}
+const simpanIzin=()=>{try{localStorage.setItem("izin_ok","1")}catch(e){}};
+const TES={lokasi:()=>new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:20000,maximumAge:60000})),
+kamera:async()=>(await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})).getTracks().forEach(t=>t.stop())};
+async function gerbangIzin(galat){const s=await Promise.all(["geolocation","camera"].map(izinStatus));
+let pernah=0;try{pernah=localStorage.getItem("izin_ok")}catch(e){}
+if(!galat&&!DALAM&&!s.includes("denied")&&(s.every(x=>x==="granted")||pernah&&!s.includes("prompt")))return true;
+const rusak=DALAM||!navigator.mediaDevices||!navigator.geolocation,gk=galat&&(galat.code?"lokasi":"kamera");
+$("izin")?.remove();
+return new Promise(selesai=>{const l=document.createElement("div");l.id="izin";l.setAttribute("role","dialog");l.style.cssText="position:fixed;inset:0;z-index:30;background:rgba(3,15,50,.8);display:flex;padding:16px;overflow:auto";
+l.innerHTML='<div style="margin:auto;width:100%;max-width:360px;background:#fff;border-radius:16px;padding:18px;box-sizing:border-box"><b style="display:block;font-size:20px;text-align:center">Izinkan kamera dan lokasi</b><p class="hn">Ketuk kedua tombol, lalu pilih IZINKAN.</p><div id="kt"></div><p style="white-space:pre-line;font-size:15px"></p><p class="hn">Keduanya wajib untuk mencatat meter. Data lokasi disimpan dan dapat dilihat admin.</p><button type="button">Muat ulang</button><button type="button">Salin link</button><button type="button" style="background:#fff;color:#0a2a66">Tutup</button></div>';
+const kotak=l.querySelector("#kt"),p=kotak.nextElementSibling,[muat,salin,tutup]=l.querySelectorAll("button"),ok={};
+muat.hidden=true;salin.hidden=!rusak;
+const gagal=e=>{p.textContent=pesanIzin(e);if(e.code===1||e.name==="NotAllowedError")muat.hidden=false};
+[["lokasi","📍 Lokasi",s[0]],["kamera","📷 Kamera",s[1]]].forEach(([k,nama,st])=>{const b=document.createElement("button");b.type="button";kotak.append(b);
+const rupa=x=>{ok[k]=x==="granted";b.disabled=ok[k]||rusak;b.textContent=nama+(x==="granted"?": sudah diizinkan ✅":x==="denied"?": diblokir ⛔ (coba lagi)":x==="gagal"?": belum berhasil (coba lagi)":": ketuk untuk izinkan");b.style.background=x==="granted"?"#15803d":x==="denied"||x==="gagal"?"#b91c1c":""};
+rupa(gk===k?(galat.code===1||galat.name==="NotAllowedError"?"denied":"gagal"):st);
+b.onclick=async()=>{b.disabled=true;b.textContent=nama+": memeriksa...";try{await TES[k]();rupa("granted");p.textContent="";if(ok.lokasi&&ok.kamera){simpanIzin();l.remove();selesai(true)}}catch(e){rupa(e.code===1||e.name==="NotAllowedError"?"denied":"gagal");gagal(e)}}});
+if(rusak)gagal(galat||{});else if(galat)gagal(galat);else if(s.includes("denied"))gagal(s[0]==="denied"?{code:1}:{name:"NotAllowedError"});
+muat.onclick=()=>location.reload();
+salin.onclick=async()=>{try{await navigator.clipboard.writeText(location.href);salin.textContent="Link disalin ✓"}catch(e){prompt("Salin link ini:",location.href)}};
+tutup.onclick=()=>{l.remove();selesai(false)};
+document.body.append(l);
+/* dibuka karena galat tetapi keduanya tampak diizinkan */
+if(ok.lokasi&&ok.kamera){l.remove();selesai(true)}})}
 let OKW="";
 const awas=t=>{say(t);const e=$("ms");e.style.cssText="color:#b91c1c;background:#fff;border:2px solid;border-radius:10px;padding:10px;font-weight:700";e.scrollIntoView({block:"nearest"})};
 $("sv").onclick=async()=>{const v=$("am").value.trim(),a=+v;$("ms").style.cssText="";
@@ -293,7 +328,7 @@ try{if(!buka()||tNow().getMonth()!==m)throw Error("Jadwal pencatatan sudah ditut
 const o=(cu.tar||{})[no],code=TR[no-1];
 const f=o?{t:o[0],m:o[1]}:code&&code!=="-"?{t:TV[code],m:MN[no-1]==="5"?50000:10000}:null;
 const u=prev==null?null:a-prev,d=shotAt,p2=x=>String(x).padStart(2,"0");
-say("Memeriksa lokasi...");const[ada,gx]=await Promise.all([get(key,true),new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(q=>ok({la:+q.coords.latitude.toFixed(6),lo:+q.coords.longitude.toFixed(6),ac:Math.round(q.coords.accuracy)}),()=>ok(null),{enableHighAccuracy:true,timeout:20000,maximumAge:30000}))]);if(ada)throw Error("Sudah dicatat sebelumnya.");geo=gx;const lk=await cekLokasi(no,geo);say("Mengirim...");
+say("Memeriksa lokasi...");const[ada,gx]=await Promise.all([get(key,true),new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(q=>ok({la:+q.coords.latitude.toFixed(6),lo:+q.coords.longitude.toFixed(6),ac:Math.round(q.coords.accuracy)}),e=>{gerbangIzin(e);ok(null)},{enableHighAccuracy:true,timeout:20000,maximumAge:30000}))]);if(ada)throw Error("Sudah dicatat sebelumnya.");geo=gx;const lk=await cekLokasi(no,geo);say("Mengirim...");
 const[dv,net]=await Promise.all([getDevice(),NET||getNet()]);
 const rec={ts:d.toISOString(),srv:SRV,dv,net,a,t:`${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`,j:p2(d.getHours())+":"+p2(d.getMinutes()),g:geo,jr:lk.jr,tr:f?f.t:null,mn:f?f.m:null,u,tg:f&&u!=null?Math.max(BEBAN+u*f.t,f.m):null,p:"",nf:0,kb:Math.round((photo.length-23)*.75/1024),oc:ocr,hid:hpId(),mandiri:1};
 try{await fbSend(key,rec,photo)}catch(e){if(e.dup)throw e;throw Error("Gagal terkirim, cek sinyal lalu coba lagi.")}
