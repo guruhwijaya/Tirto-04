@@ -146,7 +146,7 @@ details.ex{margin-top:14px}details.ex>summary{cursor:pointer;font-weight:600;pad
 .rwk-ganda .rwk-j{border-color:#7a5b00}
 .rwk-akhir{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath fill='%235b93e6' d='M0 20 24 9l10 4L58 1l14 10 9-3 19 12z'/%3E%3Cpath fill='%231e56b8' d='M20 20 58 4l8 9 6-1 20 8z'/%3E%3C/svg%3E") right bottom/105px 100% no-repeat,linear-gradient(#e3f0ff,#c4ddff)}
 .rwk-lok{color:#0a22c9;font-weight:800}
-</style></head><body><main>
+</style><style>.vk{margin-bottom:12px;border-radius:14px;overflow:hidden;background:#fff;color:#0b1f3a;border:2px solid var(--w);font-size:14px}.vk-kpl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--w);color:#fff}.vk-kpl b{display:block;font-size:16px}.vk-kpl small{display:block;opacity:.9}.vk-n{flex:none;background:#fff;color:var(--w);font-weight:800;border-radius:999px;padding:2px 10px}.vk-hp{margin:8px;padding:8px 10px;border-radius:10px;background:#f1f5fb}.vk-j{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}.vk-b{display:flex;gap:8px;padding:2px 0;overflow-wrap:anywhere}</style></head><body><main>
 <div id="login"><canvas id="bg3"></canvas><div id="ck"><b></b><span></span></div>
 <div class="lw"><div class="lc">
  <img class="lgo lg" alt="Logo Tirto 04"><h1 class="ttl">Tirto Utomo Junrejo 04</h1>
@@ -1083,7 +1083,7 @@ const K=["No","Nama","RT","Username","Kode"],W=["8%","26%","11%","19%","18%","18
 t.style.cssText="width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;background:#fff;color:#222;font-size:clamp(11px,3.2vw,14px)";
 const baris=(isi,kepala)=>{const tr=t.insertRow();isi.forEach((x,i)=>{const c=document.createElement(kepala?"th":"td");c.textContent=x;c.style.cssText=`width:${W[i]};padding:7px 3px;border:1px solid #ccc;overflow-wrap:anywhere;white-space:normal;text-align:${i===1?"left":"center"}`+(kepala?";background:#0b2a66;color:#fff":"");tr.append(c)})};
 const sel=(tr,isi,w,kepala)=>{const c=document.createElement(kepala?"th":"td");c.append(isi);c.style.cssText=`width:${w};padding:4px 2px;border:1px solid #ccc;text-align:center`+(kepala?";background:#0b2a66;color:#fff":"");tr.append(c)};
-baris(K,true);sel(t.rows[0],"Salin",W[5],true);for(const r of L){baris(K.map(k=>k==="No"?urut(+r.No):k==="RT"?rtOf(+r.No):r[k]??""));const b=document.createElement("button");b.type="button";b.textContent="Salin";b.style.cssText="all:unset;cursor:pointer;background:#0b2a66;color:#fff;border-radius:6px;padding:6px 5px;font-size:11px;white-space:nowrap";b.onclick=()=>salinAkun(b,`username : ${r.Username}\nKode : ${r.Kode}`);sel(t.rows[t.rows.length-1],b,W[5])}box.append(t)}
+baris(K,true);sel(t.rows[0],"Salin",W[5],true);const WRT={"RT 1":["#dbeafe","#1d4ed8"],"RT 2":["#dcfce7","#15803d"],"RT 2 Embong Isor":["#ffedd5","#c2410c"],"RT 3":["#f3e8ff","#7e22ce"]};let rtk="";for(const r of L){const g=rtOf(+r.No),[muda,tua]=WRT[g]||["#eee","#444"];if(g!==rtk){rtk=g;const c=t.insertRow().insertCell();c.colSpan=6;c.textContent=g;c.style.cssText=`padding:9px 8px;background:${tua};color:#fff;font-weight:700;border-top:6px solid #fff`}baris(K.map(k=>k==="No"?urut(+r.No):k==="RT"?rtOf(+r.No):r[k]??""));const b=document.createElement("button");b.type="button";b.textContent="Salin";b.style.cssText="all:unset;cursor:pointer;background:#0b2a66;color:#fff;border-radius:6px;padding:6px 5px;font-size:11px;white-space:nowrap";b.onclick=()=>salinAkun(b,`username : ${r.Username}\nKode : ${r.Kode}`);sel(t.rows[t.rows.length-1],b,W[5]);t.rows[t.rows.length-1].style.background=muda}box.append(t)}
 async function salinAkun(b,teks){let ok=true;try{await navigator.clipboard.writeText(teks)}catch(e){const a=document.createElement("textarea");a.value=teks;a.style.cssText="position:fixed;opacity:0";document.body.append(a);a.select();ok=document.execCommand("copy");a.remove()}b.textContent=ok?"✓":"Gagal";toast(ok?"Akun tersalin.":"Gagal menyalin.");setTimeout(()=>b.textContent="Salin",1500)}
 $("#akcari").oninput=akTampil;$("#akcari").closest("details").addEventListener("toggle",akTampil);
 $("#akbuka").onclick=async()=>{if(role!=="admin")return;const i=$("#aksandi");if(!crypto.subtle)return toast("Buka lewat link https.");try{const s=i.value.trim().toLowerCase();ASLI=await bukaAkun(s);SANDI=s;i.value="";await akSegar()}catch(x){toast("Sandi salah atau data rusak.")}};
@@ -1108,12 +1108,16 @@ $("#vs").addEventListener("toggle",async()=>{const box=$("#vsl");if(!$("#vs").op
 if(!DEVS){try{DEVS=await(await fetch("devices.json")).json()}catch(e){}}
 const L=[...await lall()].filter(([k,r])=>/^_v_\d+$/.test(k)&&r&&r.d).sort((a,b)=>String(b[1].last).localeCompare(String(a[1].last)));box.textContent=L.length?"":"Belum ada kunjungan.";
 const w=t=>new Date(t).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"}),P=petaHP(L);
-const kartu=([k,r])=>{const no=+k.slice(3),el=kotakRiwayat(true);
-el.textContent=`${N[no-1]||"-"} (${noRT(no)}) · ${r.n}x\nTerakhir ${w(r.last)}`;
-for(const x of Object.values(r.d).sort((a,b)=>String(b.last).localeCompare(String(a.last)))){const d=x.dv||{},n=x.net||{},m=d.m||P[x.hid]||"",hp=m?namaHP(m)+(d.m?"":" · dari kunjungan sebelumnya"):"HP tidak terbaca";
-el.append(`\n━━━━━━━━━━━━━━\n• ${hp}${x.hid?" · "+x.hid:""}\n  ${d.os||"-"} · Browser: ${d.br||"tidak terbaca"}\n  Jaringan: ${[n.isp,n.type].filter(Boolean).join(", ")||"tidak terbaca"}\n  Lokasi: `);
-if(x.g){const l=document.createElement("a");l.href=`https://www.google.com/maps?q=${Number(x.g.la)},${Number(x.g.lo)}`;l.target="_blank";l.rel="noopener";l.textContent=`${x.g.la}, ${x.g.lo} (±${x.g.ac} m)`;el.append(l)}else el.append(n.city?n.city+" (perkiraan dari IP)":"tidak ada");
-el.append(` · ${x.n}x`)}return el};grupWaktu(box,L,([k,r])=>r.last,kartu)});
+const kartu=([k,r])=>{const no=+k.slice(3),E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const g=rtOf(no),warna={"RT 1":"#1d4ed8","RT 2":"#15803d","RT 2 Embong Isor":"#c2410c","RT 3":"#7e22ce"}[g]||"#0b2a66";
+const el=E("div","vk"),kpl=E("div","vk-kpl"),kiri=E("div");el.style.setProperty("--w",warna);
+kiri.append(E("b","",N[no-1]||"-"),E("small","",`${noRT(no)} · terakhir ${w(r.last)}`));kpl.append(kiri,E("span","vk-n",`${r.n}x`));el.append(kpl);
+for(const x of Object.values(r.d).sort((a,b)=>String(b.last).localeCompare(String(a.last)))){const d=x.dv||{},n=x.net||{},m=d.m||P[x.hid]||"",hp=m?namaHP(m)+(d.m?"":" · dari kunjungan sebelumnya"):"HP tidak terbaca",blok=E("div","vk-hp");
+const atas=E("div","vk-j");atas.append(E("b","","📱 "+hp),E("span","vk-n",`${x.n}x`));blok.append(atas);
+const baris=(ik,v)=>{const b=E("div","vk-b");b.append(E("span","",ik),v.nodeType?v:E("span","",v));blok.append(b)};
+if(x.hid)baris("🔑",x.hid);baris("⚙️",`${d.os||"-"} · ${d.br||"browser tidak terbaca"}`);baris("📶",[n.isp,n.type].filter(Boolean).join(", ")||"tidak terbaca");
+if(x.g){const l=E("a","",`${x.g.la}, ${x.g.lo} (±${x.g.ac} m)`);l.href=`https://www.google.com/maps?q=${Number(x.g.la)},${Number(x.g.lo)}`;l.target="_blank";l.rel="noopener";baris("📍",l)}else baris("📍",n.city?n.city+" (perkiraan dari IP)":"tidak ada");
+el.append(blok)}return el};grupWaktu(box,L,([k,r])=>r.last,kartu)});
 $("#rw").addEventListener("toggle",async()=>{const box=$("#rwl");if(!$("#rw").open||role!=="admin")return;box.textContent="Memuat...";
 if(!DEVS){try{DEVS=await(await fetch("devices.json")).json()}catch(e){}}
 const SEMUA=await lall(),P=petaHP(SEMUA);
