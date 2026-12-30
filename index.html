@@ -188,7 +188,7 @@ g.addEventListener("contextmenu",function(e){e.preventDefault()})})()</script>
  <section id="v-catat">
   <div class="rm hide" id="rm"></div>
   <label>Nama konsumen</label><input id="sq" type="search" placeholder="Cari nama atau nomor" autocomplete="off"><div style="height:8px"></div><select id="nm"></select><p class="info" id="sc"></p>
-  <label>Bulan</label><select id="bl"></select>
+  <label>Bulan<span id="blk"></span></label><select id="bl"></select>
    <label class="xk hide" id="edw"><input type="checkbox" id="ed">Mode edit: tampilkan juga yang sudah dicatat (khusus Admin)</label>
   <div class="mini"><div><small>No</small><input id="no" readonly></div><div><small>Tanggal catat</small><input id="tg" readonly></div></div>
   <label>Angka meter</label>
@@ -250,11 +250,14 @@ g.addEventListener("contextmenu",function(e){e.preventDefault()})})()</script>
   <label>Batas pemakaian per bulan (m³)</label>
   <div class="row"><input id="mx" type="number" inputmode="numeric" min="50" max="5000" placeholder="Contoh: 300"><button class="btn p" id="mxs" style="flex:0 0 96px">Simpan</button></div>
   <p class="info" id="mxi">Pemakaian di atas angka ini tidak bisa disimpan petugas (dianggap salah input). Berlaku di semua HP.</p>
-  <label>Jadwal catat &amp; tagih (tanggal 1–31). Catat sampai: otomatis akhir bulan.</label>
-  <div class="row"><input id="jc1" type="number" inputmode="numeric" min="1" max="31" placeholder="Catat dari"><input id="jc2" type="number" inputmode="numeric" min="1" max="31" placeholder="Catat sampai" disabled title="Otomatis akhir bulan"></div>
+  <label>Jadwal catat &amp; tagih (tanggal 1–31). Jika melebihi jumlah hari, dipakai tanggal terakhir bulan itu.</label>
+  <div class="row"><input id="jc1" type="number" inputmode="numeric" min="1" max="31" placeholder="Catat dari"><input id="jc2" type="number" inputmode="numeric" min="1" max="31" placeholder="Catat sampai"></div>
   <div class="row" style="margin-top:8px"><input id="jt1" type="number" inputmode="numeric" min="1" max="31" placeholder="Tagih dari"><input id="jt2" type="number" inputmode="numeric" min="1" max="31" placeholder="Tagih sampai"></div>
+  <label>Bulan yang dicatat petugas</label><select id="jbl"></select>
+  <label>Tahun (hanya berlaku jika bulan dipilih)</label><select id="jth"><option value="0">Otomatis</option><option>2026</option><option>2027</option><option>2028</option></select>
   <div class="row" style="margin-top:8px"><button class="btn p" id="jds">Simpan jadwal</button><button class="btn" id="jics">Unduh pengingat HP</button></div>
   <p class="info" id="jdi">Pengingat muncul di halaman Catat sesuai tanggal. Tombol kedua membuat pengingat berulang di kalender HP.</p>
+  <details class="ex" open><summary>Tanggal tiap bulan (12 bulan ke depan)</summary><div class="gd" id="jdb"></div></details>
   <label>Kelola konsumen</label>
   <input id="xs" type="search" placeholder="Cari nama atau nomor" autocomplete="off">
   <div style="height:8px"></div>
@@ -406,7 +409,7 @@ window.addEventListener("online",()=>sync());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&role){sync();devPing(role)}});
 setInterval(()=>{if(role&&!document.hidden&&Date.now()-lastSy>=pollIv()-500)sync()},5000);
 const key=(n,y,m)=>n+"_"+y+"_"+m;
-const yearFor=m=>Math.max(2026,m>now.getMonth()+1?now.getFullYear()-1:now.getFullYear());
+let THP=0;const yearFor=m=>THP||Math.max(2026,m>now.getMonth()+1?now.getFullYear()-1:now.getFullYear());
 const opts=(el,list,ph)=>{el.innerHTML=(ph?'<option value="">'+ph+'</option>':'')+list.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join("")};
 const NN=N.map((t,i)=>(i+1)+". "+t);opts($("#nm"),NN,"Pilih nama konsumen");opts($("#an"),NN,"Pilih nama konsumen");opts($("#bl"),B);opts($("#pm"),B);
 $("#bl").value=now.getMonth();
@@ -832,7 +835,11 @@ async function rebuild(){const m=+$("#bl").value,d=await doneSet(m),q=$("#sq").v
  const og=grupRT();urutan(N).forEach(i=>{const t=N[i];if((d.has(i+1)&&!edm)||DEL.has(i+1))return;const l=urut(i+1)+". "+t;if(q&&!(rtOf(i+1)+" "+l).toLowerCase().includes(q))return;n++;h+=og(i+1)+'<option value="'+i+'">'+(edm&&d.has(i+1)?"✓ ":"")+l+'</option>'});
  $("#nm").innerHTML=h;if(sel!==""&&$("#nm").querySelector('option[value="'+sel+'"]'))$("#nm").value=sel;
  $("#sc").textContent=(q&&!n)?"Tidak ada nama yang cocok, atau sudah dicatat bulan ini.":"Belum dicatat bulan ini: "+(N.length-DEL.size-[...d].filter(x=>!DEL.has(x)).length)+" dari "+(N.length-DEL.size)+(q?" · hasil pencarian: "+n:"")+((await isLocked(yearFor(m),m))?" · 🔒 Bulan ini dikunci, tidak bisa menyimpan.":"");info();remind()}
-$("#sq").oninput=rebuild;$("#bl").addEventListener("change",rebuild);
+/* pencarian: nama paling cocok langsung terpilih saat diketik */
+$("#sq").oninput=async()=>{await rebuild();const el=$("#nm"),q=$("#sq").value.trim().toLowerCase(),lama=el.value;
+ const skor=o=>{const i=+o.value,n=N[i].toLowerCase();return String(urut(i+1))===q?0:n===q?1:n.startsWith(q)?2:n.split(/[^a-z0-9]+/).includes(q)?3:4};
+ const c=q?[...el.querySelectorAll("option")].filter(o=>o.value!=="").sort((x,y)=>skor(x)-skor(y))[0]:null;
+ el.value=c?c.value:"";if(el.value!==lama)el.dispatchEvent(new Event("change",{bubbles:true}))};$("#bl").addEventListener("change",rebuild);
 function afilter(na){const q=$("#as").value.trim().toLowerCase(),sel=$("#an").value;let h='<option value="">Pilih nama konsumen</option>',n=0,last=-1;
  const og=grupRT();urutan(N).forEach(i=>{const t=N[i];if(DEL.has(i+1))return;const l=urut(i+1)+". "+t;if(q&&!(rtOf(i+1)+" "+l).toLowerCase().includes(q))return;n++;last=i;h+=og(i+1)+'<option value="'+i+'">'+l+'</option>'});
  $("#an").innerHTML=h;if(sel!==""&&$("#an").querySelector('option[value="'+sel+'"]'))$("#an").value=sel;else if(q&&n===1)$("#an").value=last;if(na!==1)album()}
@@ -845,30 +852,54 @@ async function prevR(no,y,m){const p=await get(key(no,m===0?y-1:y,(m+11)%12));if
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 $("#mxs").onclick=async()=>{const i=$("#mxi");if(role!=="admin")return;const n=Math.round(+$("#mx").value);
  if(!$("#mx").value||isNaN(n)||n<50||n>5000){i.className="info err";i.textContent="Isi angka antara 50 dan 5000.";return}
- await put("_cfg",{maxu:n,cs:JD.cs,ce:JD.ce,ts:JD.ts,te:JD.te,sv:2,at:new Date().toISOString()});MAXU=n;i.className="info ok";i.textContent="Tersimpan: batas "+n+" m³ per bulan (sekitar "+Math.round(n*1000/30).toLocaleString("id-ID")+" liter per hari). Berlaku di semua HP setelah sinkron."};
-async function loadMaxu(){try{const c=await get("_cfg");if(c&&typeof c==="object"){const n=Math.round(+c.maxu);if(n>=50&&n<=5000)MAXU=n;if(c.sv===2)["cs","ts","te"].forEach(k=>{const v=Math.round(+c[k]);if(v>=1&&v<=31)JD[k]=v})}}catch(e){}}
+ await put("_cfg",{maxu:n,cs:JD.cs,ce:JD.ce,ts:JD.ts,te:JD.te,bl:JD.bl,th:JD.th,sv:3,at:new Date().toISOString()});MAXU=n;i.className="info ok";i.textContent="Tersimpan: batas "+n+" m³ per bulan (sekitar "+Math.round(n*1000/30).toLocaleString("id-ID")+" liter per hari). Berlaku di semua HP setelah sinkron."};
+async function loadMaxu(){try{const c=await get("_cfg");if(c&&typeof c==="object"){const n=Math.round(+c.maxu);if(n>=50&&n<=5000)MAXU=n;if(c.sv===3&&Number.isInteger(c.bl)&&c.bl>=-1&&c.bl<=11)JD.bl=c.bl;if(c.sv===3&&(c.th===0||(c.th>=2026&&c.th<=2028)))JD.th=c.th;if(c.sv===2||c.sv===3)(c.sv===3?["cs","ce","ts","te"]:["cs","ts","te"]).forEach(k=>{const v=Math.round(+c[k]);if(v>=1&&v<=31)JD[k]=v})}}catch(e){}}
 
-const JD={cs:25,ts:1,te:20,get ce(){const t=new Date();return new Date(t.getFullYear(),t.getMonth()+1,0).getDate()},set ce(v){}};
-const bukaCatat=()=>role!=="petugas"||new Date().getDate()>=Math.min(JD.cs,JD.ce);
-function gate(){const ok=bukaCatat();document.querySelectorAll("nav [data-v=catat],nav [data-v=prog]").forEach(b=>b.classList.toggle("hide",!ok));
+const JD={cs:21,ce:31,ts:1,te:20,bl:-1,th:0};
+/* pencatatan pertama (angka awal): 1-10 Januari 2027, dipilih bulan Desember */
+const masaAwal=()=>{const t=new Date();return t.getFullYear()===2027&&t.getMonth()===0&&t.getDate()<=10};
+if(masaAwal())$("#bl").value=11;
+$("#jbl").innerHTML='<option value="-1">Otomatis</option>'+B.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join("");
+/* bulan petugas: pilihan admin, atau Desember selama pencatatan awal */
+let blKunci=false;
+function blPetugas(){const el=$("#bl"),ptg=role==="petugas",kini=new Date().getMonth(),auto=masaAwal()?11:kini;
+ const th=ptg&&JD.bl>=0?JD.th:0,gantiTh=th!==THP;THP=th;
+ const f=ptg&&JD.bl>=0?JD.bl:auto,ubah=ptg?+el.value!==f:blKunci;
+ el.disabled=ptg;blKunci=ptg;if(ubah)el.value=f;
+ $("#blk").textContent=ptg?" 🔒 "+yearFor(f)+" (ditentukan admin)":"";
+ if(ubah||gantiTh)rebuild()}
+const akhirBln=(y,m)=>new Date(y,m+1,0).getDate();
+/* jadwal pada bulan tertentu: tanggal yang melebihi jumlah hari dipotong ke akhir bulan */
+const jdBln=(y,m,j=JD)=>{const n=akhirBln(y,m),f=v=>Math.min(v,n);return{n,cs:f(j.cs),ce:f(j.ce),ts:f(j.ts),te:f(j.te)}};
+const jdKini=(geser=0)=>{const t=new Date();return jdBln(t.getFullYear(),t.getMonth()+geser)};
+function jdTabel(){const el=$("#jdb");if(!el)return;const t=new Date(),v=["#jc1","#jc2","#jt1","#jt2"].map(x=>Math.round(+$(x).value));
+ if(v.some(x=>!(x>=1&&x<=31))){el.textContent="Isi keempat tanggal (1–31).";return}
+ const j={cs:v[0],ce:v[1],ts:v[2],te:v[3]};let h="";
+ for(let k=0;k<12;k++){const d=new Date(t.getFullYear(),t.getMonth()+k,1),y=d.getFullYear(),m=d.getMonth(),a=jdBln(y,m,j);
+  h+="<p><b>"+B[m]+" "+y+"</b> (akhir bulan tgl "+a.n+")<br>"+(y===2027&&m===0?"Catat awal 1–10 (pilih Desember)<br>":"")+"Catat "+a.cs+"–"+a.ce+" · Tagih "+a.ts+"–"+a.te+" (pemakaian "+B[(m+11)%12]+")</p>"}
+ el.innerHTML=h}
+["#jc1","#jc2","#jt1","#jt2"].forEach(x=>$(x).addEventListener("input",jdTabel));
+const bukaCatat=()=>{if(role!=="petugas"||masaAwal())return true;const d=new Date().getDate(),a=jdKini();return d>=a.cs&&d<=a.ce};
+function gate(){blPetugas();const ok=bukaCatat();document.querySelectorAll("nav [data-v=catat],nav [data-v=prog]").forEach(b=>b.classList.toggle("hide",!ok));
  const t=$("#tutup");t.classList.toggle("hide",ok);if(ok)return;
- t.textContent="🔒 Pencatatan "+B[new Date().getMonth()]+" dibuka tanggal "+Math.min(JD.cs,JD.ce)+" sampai "+JD.ce+". Sekarang hanya bisa melihat album.";
+ const kini=new Date(),lewat=kini.getDate()>jdKini().ce,g=lewat?1:0,a=jdKini(g);t.textContent="🔒 Pencatatan "+B[(kini.getMonth()+g)%12]+" dibuka tanggal "+a.cs+" sampai "+a.ce+". Sekarang hanya bisa melihat album.";
  if(CV==="catat"||CV==="prog")show("album",1)}
 setInterval(()=>{if(role)gate()},60000);
-async function remind(){gate();const el=$("#rm");if(!el)return;const t=new Date(),d=t.getDate(),m=t.getMonth()+1,tot=N.length-DEL.size;let h="",c="";
- if(d>=JD.cs&&d<=JD.ce){const s=await doneSet(m),n=tot-[...s].filter(x=>!DEL.has(x)).length;
-  if(n>0){c="w";h="📝 <b>Saatnya mencatat meter.</b> Bulan "+B[m-1]+": belum dicatat "+n+" dari "+tot+"."}else{c="ok";h="✅ Semua meter bulan "+B[m-1]+" sudah dicatat. Cek di Progres lalu kunci bulan."}}
- else if(d>=JD.ts&&d<=JD.te){const pm=m===1?12:m-1;c="w";h="💰 <b>Saatnya menagih.</b> Tagihan pemakaian bulan "+B[pm-1]+". Buka Progres → Cetak, unduh &amp; kirim."}
- else h="Belum waktunya. Berikutnya: catat tgl "+JD.cs+", tagih tgl "+JD.ts+".";
- el.className="rm"+(c?" "+c:"");el.innerHTML=h+"<small>Jadwal: catat tgl "+JD.cs+"–"+JD.ce+" · tagih tgl "+JD.ts+"–"+JD.te+" bulan berikutnya</small>";
+async function remind(){gate();const el=$("#rm");if(!el)return;const t=new Date(),d=t.getDate(),m=t.getMonth()+1,tot=N.length-DEL.size,J=jdKini(),J1=jdKini(1);let h="",c="";
+ if(masaAwal()){const s=await doneSet(12),n=tot-[...s].filter(x=>!DEL.has(x)).length;c=n>0?"w":"ok";h=n>0?"📝 <b>Pencatatan awal (1–10 Januari).</b> Pilih bulan <b>Desember</b>. Belum dicatat "+n+" dari "+tot+".":"✅ Semua angka awal (Desember) sudah dicatat.";}
+  else if(d>=J.cs&&d<=J.ce){const mc=role==="petugas"?+$("#bl").value+1:m,s=await doneSet(mc),n=tot-[...s].filter(x=>!DEL.has(x)).length;
+  if(n>0){c="w";h="📝 <b>Saatnya mencatat meter.</b> Bulan "+B[mc-1]+": belum dicatat "+n+" dari "+tot+"."}else{c="ok";h="✅ Semua meter bulan "+B[mc-1]+" sudah dicatat. Cek di Progres lalu kunci bulan."}}
+ else if(d>=J.ts&&d<=J.te){const pm=m===1?12:m-1;c="w";h="💰 <b>Saatnya menagih.</b> Tagihan pemakaian bulan "+B[pm-1]+". Buka Progres → Cetak, unduh &amp; kirim."}
+ else h="Belum waktunya. Berikutnya: catat tgl "+(d<J.cs?J.cs:J1.cs)+", tagih tgl "+(d<J.ts?J.ts:J1.ts)+".";
+ el.className="rm"+(c?" "+c:"");el.innerHTML=h+"<small>Jadwal "+B[m-1]+" (akhir bulan tgl "+J.n+"): catat tgl "+J.cs+"–"+J.ce+" · tagih tgl "+J1.ts+"–"+J1.te+" bulan berikutnya</small>";
  const g=$("#gd");if(g)g.innerHTML="<ol><li><b>Awal:</b> catat semua meter di tanggal patokan. Catatan pertama jadi angka awal, belum ditagih.</li><li><b>Tiap bulan, tgl "+JD.cs+"–"+JD.ce+":</b> catat angka meter + foto yang jelas.</li><li><b>Setelah semua tercatat:</b> cek di Progres (❌ ⛔ ⚠), perbaiki, lalu Kunci bulan.</li><li><b>Tgl "+JD.ts+"–"+JD.te+" bulan berikutnya:</b> cetak kartu atau tabel di Progres, lalu tagih. Yang ditagih = pemakaian bulan lalu.</li></ol>"}
-function jdFill(){$("#jc1").value=JD.cs;$("#jc2").value=JD.ce;$("#jt1").value=JD.ts;$("#jt2").value=JD.te}
-$("#jds").onclick=async()=>{if(role!=="admin")return;const i=$("#jdi"),v=["#jc1","#jc2","#jt1","#jt2"].map(x=>Math.round(+$(x).value));v[1]=31;
+function jdFill(){$("#jc1").value=JD.cs;$("#jc2").value=JD.ce;$("#jt1").value=JD.ts;$("#jt2").value=JD.te;$("#jbl").value=JD.bl;$("#jth").value=JD.th;jdTabel()}
+$("#jds").onclick=async()=>{if(role!=="admin")return;const i=$("#jdi"),v=["#jc1","#jc2","#jt1","#jt2"].map(x=>Math.round(+$(x).value));
  if(v.some(x=>!(x>=1&&x<=31))||v[0]>v[1]||v[2]>v[3]){i.className="info err";i.textContent="Isi tanggal 1–31, dan tanggal 'dari' tidak boleh lebih besar dari 'sampai'.";return}
  if(v[0]<=v[3]&&v[2]<=v[1]){i.className="info err";i.textContent="Tanggal catat dan tanggal tagih tidak boleh saling tumpang tindih.";return}
- JD.cs=v[0];JD.ts=v[2];JD.te=v[3];await put("_cfg",{maxu:MAXU,cs:JD.cs,ce:JD.ce,ts:JD.ts,te:JD.te,sv:2,at:new Date().toISOString()});i.className="info ok";i.textContent="Jadwal tersimpan. Berlaku di semua HP setelah sinkron.";remind()};
-$("#jics").onclick=()=>{const t=new Date(),pad=n=>String(n).padStart(2,"0"),ev=(id,tt,day)=>{let dt=new Date(t.getFullYear(),t.getMonth(),day);if(dt<new Date(t.getFullYear(),t.getMonth(),t.getDate()))dt=new Date(t.getFullYear(),t.getMonth()+1,day);
-  return["BEGIN:VEVENT","UID:"+id+"@tirto04","DTSTAMP:"+t.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART:"+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+"T080000","DURATION:PT30M","RRULE:FREQ=MONTHLY;BYMONTHDAY="+day,"SUMMARY:"+tt,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+tt,"TRIGGER:PT0S","END:VALARM","END:VEVENT"].join("\r\n")};
+ JD.bl=+$("#jbl").value;JD.th=+$("#jth").value;JD.cs=v[0];JD.ce=v[1];JD.ts=v[2];JD.te=v[3];await put("_cfg",{maxu:MAXU,cs:JD.cs,ce:JD.ce,ts:JD.ts,te:JD.te,bl:JD.bl,th:JD.th,sv:3,at:new Date().toISOString()});i.className="info ok";i.textContent="Jadwal tersimpan. Berlaku di semua HP setelah sinkron.";remind()};
+$("#jics").onclick=()=>{const t=new Date(),pad=n=>String(n).padStart(2,"0"),ev=(id,tt,day)=>{const tgl=g=>new Date(t.getFullYear(),t.getMonth()+g,jdKini(g).n<day?jdKini(g).n:day);let dt=tgl(0);if(dt<new Date(t.getFullYear(),t.getMonth(),t.getDate()))dt=tgl(1);
+  return["BEGIN:VEVENT","UID:"+id+"@tirto04","DTSTAMP:"+t.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART:"+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+"T080000","DURATION:PT30M","RRULE:FREQ=MONTHLY;BYMONTHDAY="+(day>28?Array.from({length:day-27},(_,i)=>28+i).join(",")+";BYSETPOS=-1":day),"SUMMARY:"+tt,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+tt,"TRIGGER:PT0S","END:VALARM","END:VEVENT"].join("\r\n")};
  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Tirto04//ID","CALSCALE:GREGORIAN",ev("catat","Tirto 04: saatnya catat meter",JD.cs),ev("tagih","Tirto 04: saatnya menagih",JD.ts),"END:VCALENDAR"].join("\r\n");
  dlFile(new File([ics],"pengingat-tirto04.ics",{type:"text/calendar"}));$("#jdi").className="info ok";$("#jdi").textContent="Buka file yang terunduh, lalu pilih Simpan/Tambahkan ke Kalender. Pengingat berulang tiap bulan jam 08.00."};
 /* Nomor per RT: kunci data tetap nomor lama; yang berubah hanya tampilan */
@@ -942,7 +973,7 @@ function byGambar(){const q=$("#byq").value.trim().toLowerCase(),rt=$("#byr").va
   box.append(d)});
  if(!S.length)box.append(E("p","info",BY.L.length?"Tidak ada yang cocok.":"Belum ada tagihan lengkap untuk bulan ini."));
  if(P>1){const nv=E("div","row");nv.append(btn("‹ Sebelum",()=>{BY.hal--;byGambar()}),E("span","info","Hal. "+(BY.hal+1)+"/"+P),btn("Lanjut ›",()=>{BY.hal++;byGambar()}));box.append(nv)}}
-function byBuka(){const s=$("#bym");if(!s.options.length){opts(s,B);const t=new Date();let m=t.getMonth(),y=t.getFullYear();if(t.getDate()<JD.cs){m--;if(m<0){m=11;y--}}s.value=(m+1)%12;$("#byy").value=m===11?y+1:y}byMuat()}
+function byBuka(){const s=$("#bym");if(!s.options.length){opts(s,B);const t=new Date();let m=t.getMonth(),y=t.getFullYear();if(t.getDate()<jdKini().cs){m--;if(m<0){m=11;y--}}s.value=(m+1)%12;$("#byy").value=m===11?y+1:y}byMuat()}
 ["#bym","#byy","#byf","#byr"].forEach(x=>$(x).addEventListener("change",()=>{BY.hal=0;BY.buka=0;byMuat()}));$("#byq").addEventListener("input",()=>{BY.hal=0;byGambar()});
 const qrCek=t=>{if(!t.startsWith("000201")||!t.includes("5802")||t.slice(-8,-4)!=="6304")return false;let c=0xFFFF;for(const ch of t.slice(0,-4)){c^=ch.charCodeAt(0)<<8;for(let i=0;i<8;i++)c=(c&0x8000?(c<<1)^0x1021:c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,"0")===t.slice(-4).toUpperCase()};
 const qrLib=()=>window.jsQR?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement("script");e.src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.append(e)});
