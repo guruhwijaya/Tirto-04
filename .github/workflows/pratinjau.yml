@@ -1,0 +1,76 @@
+# Simpan di repo sebagai: .github/workflows/pratinjau.yml
+name: Pratinjau link bulanan
+on:
+  schedule:
+    - cron: "5 17 * * *"   # tiap hari 00.05 WIB
+  workflow_dispatch:        # bisa dijalankan manual
+permissions:
+  contents: write
+  pages: write
+jobs:
+  pratinjau:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow
+      - name: Buat gambar dan teks pratinjau
+        run: |
+          python3 - <<'PY'
+          import re, io, base64, calendar, datetime
+          from PIL import Image, ImageDraw, ImageFont
+          SITUS = "https://guruhwijaya.github.io/Tirto-04/"
+          B = "Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember".split()
+          d = datetime.datetime.utcnow() + datetime.timedelta(hours=7)
+          akhir = calendar.monthrange(d.year, d.month)[1]
+          jadwal = f"23–{akhir} {B[d.month-1]} {d.year}"
+          nama = f"pratinjau-{d.year}-{d.month:02d}.jpg"
+          html = open("mandiri.html", encoding="utf-8", newline="").read()
+
+          W, H = 1200, 630
+          im = Image.new("RGB", (W, H))
+          g = ImageDraw.Draw(im)
+          for y in range(H):
+              t = y / H
+              g.line([(0, y), (W, y)], fill=(int(7+36*t), int(28+92*t), int(77+130*t)))
+          def tulis(y, teks, ukuran, warna="white"):
+              while True:
+                  f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", ukuran)
+                  if g.textlength(teks, font=f) <= W - 80: break
+                  ukuran -= 2
+              g.text((W/2, y), teks, font=f, fill=warna, anchor="mm")
+          m = re.search(r'alt="Logo Tirto 04" src="data:image/png;base64,([^"]+)"', html)
+          if m:
+              logo = Image.open(io.BytesIO(base64.b64decode(m.group(1)))).convert("RGBA")
+              logo.thumbnail((200, 200))
+              im.paste(logo, ((W - logo.width)//2, 25), logo)
+          tulis(275, "Tirto Utomo Junrejo 04", 62)
+          tulis(350, "Catat Meter Mandiri", 42, "#bfe3ff")
+          g.rounded_rectangle([90, 410, 1110, 570], radius=28, fill="white")
+          tulis(455, "DIBUKA MULAI TANGGAL", 32, "#15803d")
+          tulis(520, jadwal, 66, "#0a2a66")
+          im.save(nama, quality=85)
+
+          def ganti(prop, isi):
+              global html
+              html, n = re.subn(rf'(<meta property="{prop}" content=")[^"]*(">)', lambda m: m[1] + isi + m[2], html)
+              assert n == 1, prop
+          ganti("og:description", f"Pencatatan mandiri dibuka {jadwal}.")
+          ganti("og:image", SITUS + nama)
+          open("mandiri.html", "w", encoding="utf-8", newline="").write(html)
+          PY
+      - name: Simpan bila berubah
+        id: simpan
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mandiri.html pratinjau-*.jpg
+          if ! git diff --cached --quiet; then
+            git commit -m "Perbarui pratinjau bulanan"
+            git push
+            echo "berubah=ya" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Terbitkan ulang GitHub Pages
+        if: steps.simpan.outputs.berubah == 'ya'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
