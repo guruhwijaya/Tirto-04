@@ -1037,10 +1037,12 @@ ls.s("akun","[]");
 function akTampil(){const box=$("#akl");box.textContent="";if(role!=="admin")return;const q=$("#akcari").value.trim().toLowerCase(),A=akData();
 if(!A.length){box.textContent="Daftar terkunci.";return}
 const L=A.filter(r=>!q||`${r.No} ${r.Nama} ${r.RT}`.toLowerCase().includes(q));if(!L.length){box.textContent="Tidak ditemukan.";return}
-const K=["No","Nama","RT","Username","Kode"],W=["9%","34%","14%","23%","20%"],t=document.createElement("table");
+const K=["No","Nama","RT","Username","Kode"],W=["8%","26%","11%","19%","18%","18%"],t=document.createElement("table");
 t.style.cssText="width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;background:#fff;color:#222;font-size:clamp(11px,3.2vw,14px)";
 const baris=(isi,kepala)=>{const tr=t.insertRow();isi.forEach((x,i)=>{const c=document.createElement(kepala?"th":"td");c.textContent=x;c.style.cssText=`width:${W[i]};padding:7px 3px;border:1px solid #ccc;overflow-wrap:anywhere;white-space:normal;text-align:${i===1?"left":"center"}`+(kepala?";background:#0b2a66;color:#fff":"");tr.append(c)})};
-baris(K,true);for(const r of L)baris(K.map(k=>r[k]??""));box.append(t)}
+const sel=(tr,isi,w,kepala)=>{const c=document.createElement(kepala?"th":"td");c.append(isi);c.style.cssText=`width:${w};padding:4px 2px;border:1px solid #ccc;text-align:center`+(kepala?";background:#0b2a66;color:#fff":"");tr.append(c)};
+baris(K,true);sel(t.rows[0],"Salin",W[5],true);for(const r of L){baris(K.map(k=>r[k]??""));const b=document.createElement("button");b.type="button";b.textContent="Salin";b.style.cssText="all:unset;cursor:pointer;background:#0b2a66;color:#fff;border-radius:6px;padding:6px 5px;font-size:11px;white-space:nowrap";b.onclick=()=>salinAkun(b,`username : ${r.Username}\nKode : ${r.Kode}`);sel(t.rows[t.rows.length-1],b,W[5])}box.append(t)}
+async function salinAkun(b,teks){let ok=true;try{await navigator.clipboard.writeText(teks)}catch(e){const a=document.createElement("textarea");a.value=teks;a.style.cssText="position:fixed;opacity:0";document.body.append(a);a.select();ok=document.execCommand("copy");a.remove()}b.textContent=ok?"✓":"Gagal";toast(ok?"Akun tersalin.":"Gagal menyalin.");setTimeout(()=>b.textContent="Salin",1500)}
 $("#akcari").oninput=akTampil;$("#akcari").closest("details").addEventListener("toggle",akTampil);
 $("#akbuka").onclick=async()=>{if(role!=="admin")return;const i=$("#aksandi");if(!crypto.subtle)return toast("Buka lewat link https.");try{AKD=await bukaAkun(i.value.trim().toLowerCase());i.value="";akTampil()}catch(x){toast("Sandi salah atau data rusak.")}};
 $("#aksandi").onkeydown=e=>{if(e.key==="Enter")$("#akbuka").click()};
