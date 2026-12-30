@@ -221,7 +221,7 @@ let no,y,m,prev,cu,photo="",geo=null,maxu=MAXU0;
 const RAD=40,AKMAX=50;
 const jarak=(a,b)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(b.la-a.la)/2)**2+Math.cos(r(a.la))*Math.cos(r(b.la))*Math.sin(r(b.lo-a.lo)/2)**2;return Math.round(12742000*Math.asin(Math.sqrt(h)))};
 async function cekLokasi(id,g){if(!g)throw Error("Lokasi wajib aktif. Nyalakan GPS, izinkan lokasi, lalu coba lagi.");
-if(!(g.ac<=AKMAX))throw Error(`Lokasi belum akurat (±${g.ac} m, maksimal ${AKMAX} m). Ke tempat terbuka lalu coba lagi.`);
+if(!(g.ac<=AKMAX))throw Error(`Lokasi belum akurat (±${g.ac} m, maksimal ${AKMAX} m). Foto tidak hilang: pindah ke tempat terbuka, lalu kirim lagi.`);
 const t=await get("_loc_"+id);if(!t||t.la==null)return{baru:true,jr:0};
 const jr=jarak(t,g);if(jr>RAD+Math.min(g.ac,30))throw Error(`Anda ${jr} m dari titik meteran ini. Catat di lokasi meteran, atau hubungi admin.`);return{baru:false,jr}}
 
@@ -274,7 +274,9 @@ if(q.light<45)return say("Foto terlalu gelap. Cari cahaya, lalu ambil lagi.");
 if(q.sharp<60)return say("Foto buram. Tahan HP dengan diam, lalu ambil lagi.");
 shot(v,v.videoWidth,v.videoHeight);stop();b.textContent="Foto ulang";$("s3").hidden=false;readMeter(c);return}
 b.disabled=true;if(!await gerbangIzin()){b.disabled=false;say("Izinkan lokasi dan kamera untuk mencatat.");return}SEQ++;photo="";$("s3").hidden=true;$("pv").hidden=true;$("am").value="";
-try{say("Mencari lokasi...");geo=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(q=>ok({la:+q.coords.latitude.toFixed(6),lo:+q.coords.longitude.toFixed(6),ac:Math.round(q.coords.accuracy)}),no,{enableHighAccuracy:true,timeout:20000,maximumAge:0}));say("");await openCam();b.textContent="📷 Ambil foto"}catch(e){b.textContent="Buka kamera";stop();say("Lokasi dan kamera wajib diizinkan. Atau hubungi petugas.");gerbangIzin(e).then(ok=>{if(ok)$("cam").onclick()})}b.disabled=false};
+try{say("Mencari lokasi...");geo=await ambilLokasi(g=>say(`Mencari lokasi akurat... sekarang ±${g.ac} m (perlu ${AKMAX} m)`));
+if(geo.ac>AKMAX){b.disabled=false;b.textContent="🔄 Cek lokasi lagi";return awas(`📍 Lokasi belum akurat (±${geo.ac} m). Foto dulu ditahan agar tidak sia-sia.${tipsGPS}\nLalu ketuk "Cek lokasi lagi".`)}
+$("ms").style.cssText="";say("");await openCam();b.textContent="📷 Ambil foto"}catch(e){b.textContent="Buka kamera";stop();say("Lokasi dan kamera wajib diizinkan. Atau hubungi petugas.");gerbangIzin(e).then(ok=>{if(ok)$("cam").onclick()})}b.disabled=false};
 /* IZIN KAMERA + LOKASI: popup hanya muncul bila belum diizinkan / diblokir */
 const izinStatus=async n=>{try{return(await navigator.permissions.query({name:n})).state}catch(e){return"?"}};
 const UA=navigator.userAgent,DALAM=/FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|; wv\)/i.test(UA),IOS=/iPhone|iPad|iPod/.test(UA);
@@ -310,6 +312,14 @@ tutup.onclick=()=>{l.remove();selesai(false)};
 document.body.append(l);
 /* dibuka karena galat tetapi keduanya tampak diizinkan */
 if(ok.lokasi&&ok.kamera){l.remove();selesai(true)}})}
+/* LOKASI: pantau GPS sampai akurat (maks 30 detik), ambil bacaan terbaik */
+let geoW=0;
+function ambilLokasi(info,batas=30000){return new Promise((ok,gagal)=>{let terbaik=null,id=null,usai=false;
+const akhir=e=>{if(usai)return;usai=true;clearTimeout(jam);if(id!=null)navigator.geolocation.clearWatch(id);if(e)return gagal(e);geoW=Date.now();ok(terbaik)};
+const jam=setTimeout(()=>akhir(terbaik?null:{code:3}),batas);
+id=navigator.geolocation.watchPosition(q=>{const g={la:+q.coords.latitude.toFixed(6),lo:+q.coords.longitude.toFixed(6),ac:Math.round(q.coords.accuracy)};if(!terbaik||g.ac<terbaik.ac)terbaik=g;info&&info(terbaik);if(terbaik.ac<=AKMAX)akhir()},e=>{if(e.code===1)akhir(e)},{enableHighAccuracy:true,maximumAge:0,timeout:batas});
+if(usai)navigator.geolocation.clearWatch(id)})}
+const tipsGPS="\n• Keluar ke tempat terbuka, jauhi tembok dan atap\n• Nyalakan Wi-Fi dan \"Akurasi lokasi\" (iPhone: \"Lokasi Presisi\")\n• Buka Google Maps sampai lingkaran biru mengecil";
 let OKW="";
 const awas=t=>{say(t);const e=$("ms");e.style.cssText="color:#b91c1c;background:#fff;border:2px solid;border-radius:10px;padding:10px;font-weight:700";e.scrollIntoView({block:"nearest"})};
 $("sv").onclick=async()=>{const v=$("am").value.trim(),a=+v;$("ms").style.cssText="";
@@ -332,7 +342,7 @@ try{if(!buka()||tNow().getMonth()!==m)throw Error("Jadwal pencatatan sudah ditut
 const o=(cu.tar||{})[no],code=TR[no-1];
 const f=o?{t:o[0],m:o[1]}:code&&code!=="-"?{t:TV[code],m:MN[no-1]==="5"?50000:10000}:null;
 const u=prev==null?null:a-prev,d=shotAt,p2=x=>String(x).padStart(2,"0");
-say("Memeriksa lokasi...");const[ada,gx]=await Promise.all([get(key,true),new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(q=>ok({la:+q.coords.latitude.toFixed(6),lo:+q.coords.longitude.toFixed(6),ac:Math.round(q.coords.accuracy)}),e=>{gerbangIzin(e);ok(null)},{enableHighAccuracy:true,timeout:20000,maximumAge:30000}))]);if(ada)throw Error("Sudah dicatat sebelumnya.");geo=gx;const lk=await cekLokasi(no,geo);say("Mengirim...");
+say("Memeriksa lokasi...");const[ada,gx]=await Promise.all([get(key,true),geo&&geo.ac<=AKMAX&&Date.now()-geoW<3e5?geo:ambilLokasi(g=>say(`Memperbaiki akurasi... ±${g.ac} m`)).catch(e=>{gerbangIzin(e);return null})]);if(ada)throw Error("Sudah dicatat sebelumnya.");geo=gx;const lk=await cekLokasi(no,geo);say("Mengirim...");
 const[dv,net]=await Promise.all([getDevice(),NET||getNet()]);
 const rec={ts:d.toISOString(),srv:SRV,dv,net,a,t:`${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`,j:p2(d.getHours())+":"+p2(d.getMinutes()),g:geo,jr:lk.jr,tr:f?f.t:null,mn:f?f.m:null,u,tg:f&&u!=null?Math.max(BEBAN+u*f.t,f.m):null,p:"",nf:0,kb:Math.round((photo.length-23)*.75/1024),oc:ocr,hid:hpId(),mandiri:1};
 try{await fbSend(key,rec,photo)}catch(e){if(e.dup)throw e;throw Error("Gagal terkirim, cek sinyal lalu coba lagi.")}
