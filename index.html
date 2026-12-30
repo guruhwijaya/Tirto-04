@@ -855,7 +855,7 @@ const angkaRT=n=>({"RT 1":"1","RT 2":"2","RT 3":"3"})[rtB(n)],urut3=n=>String(ur
 function userRT(n){return"T04"+angkaRT(n)+urut3(n)}
 function kodeRT(n){return urut3(n)+angkaRT(n)+"04"}
 function urutan(N){const R=["RT 1","RT 2","RT 2 Embong Isor","RT 3"];return N.map((t,i)=>i).sort((a,b)=>R.indexOf(rtOf(a+1))-R.indexOf(rtOf(b+1))||urut(a+1)-urut(b+1)||a-b)}
-function grupRT(){let r="";return n=>{if(rtOf(n)===r)return"";r=rtOf(n);return'<optgroup label="'+r+'">'}}
+function grupRT(){let r="";return n=>{if(rtOf(n)===r)return"";const t=r?"</optgroup>":"";r=rtOf(n);return t+'<optgroup label="'+r+'">'}}
 async function loadExtra(){await loadMaxu();let c=await get("_cust");if(!c){const e=await get("_extra");c={ren:{},del:[],ext:e||[]}}CU=c;c.ext=c.ext.filter(x=>String(x).replace(/\s/g,"").toUpperCase()!=="AGUNGRT.03");c.tar=c.tar||{};c.base=c.base||{};c.rt=c.rt||{};c.ak=c.ak||{};c.no=c.no||{};RTX=c.rt;NOX=c.no;
  N.length=0;N0.forEach(x=>N.push(x));c.ext.forEach(x=>N.push(x));Object.keys(c.ren).forEach(k=>{if(N[k-1]!==undefined)N[k-1]=c.ren[k]});DEL=new Set(c.del);
  rebuild();afilter();renderCust()}
