@@ -130,6 +130,22 @@ details.ex{margin-top:14px}details.ex>summary{cursor:pointer;font-weight:600;pad
 #pvw .btn{flex:none;padding:8px 12px;font-size:14px}#pvw .btn.xo{background:var(--card);color:var(--ac)}
 #pvw .pvb{flex:1;overflow:auto;padding:8px;-webkit-overflow-scrolling:touch}
 .rm{margin:0 0 12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:14px;line-height:1.4}.rm.w{background:#fff4d6;border-color:#e0a800}.rm.ok{background:#e3f7e8;border-color:#2e9e4f}.rm small{display:block;color:var(--mut);margin-top:4px}.gd{font-size:14px;color:var(--ink)}.gd ol{margin:6px 0 0;padding-left:20px}.gd li{margin:4px 0}
+/* kartu riwayat pencatat */
+.rwk{--h:#04194a;--s:#1769e0;--g:#1553b7;overflow:hidden;padding:0 2px 2px!important;border:2px solid var(--g)!important;border-radius:11px!important;background:#dceaff!important;color:#06154a!important;line-height:16px;font-size:12px!important;font-weight:700;box-shadow:0 3px 9px rgba(4,25,74,.28)}
+.rwk-petugas{--h:#4a2104;--s:#e07a17;--g:#b45309;background:#ffead2!important}
+.rwk-kpl{display:flex;align-items:center;gap:7px;margin:0 -2px 1px;padding:3px 9px;min-height:28px;color:#fff;background:linear-gradient(118deg,transparent 79%,var(--s) 79% 83%,transparent 83% 84.5%,var(--s) 84.5% 88%,#fff 88%),linear-gradient(180deg,var(--s) -60%,var(--h) 75%)}
+.rwk-kpl svg{flex:none;width:19px;height:19px}
+.rwk-nama{font-size:16px;font-weight:900;font-style:italic;min-width:0;overflow-wrap:anywhere;padding-right:7px;border-right:1.5px solid rgba(255,255,255,.7)}
+.rwk-no{font-size:14px;font-weight:900;font-style:italic;color:#ffd91a;white-space:nowrap}
+.rwk-b,.rwk-ubah{display:flex;align-items:center;gap:5px;margin-top:1px;padding:0 6px;min-height:17px;border-radius:8px;background:linear-gradient(#fff,#eef3fb)}
+.rwk-j{flex:none;display:flex;justify-content:center;width:23px;padding-right:4px;border-right:2px solid var(--s)}
+.rwk-j svg{width:14px;height:14px}
+.rwk-v{flex:1;min-width:0;overflow-wrap:anywhere}
+.rwk-ubah{color:#8f1414}
+.rwk-ganda{background:linear-gradient(118deg,transparent 91%,#f0a800 91% 94%,transparent 94%),linear-gradient(#ffe14d,#ffc400)}
+.rwk-ganda .rwk-j{border-color:#7a5b00}
+.rwk-akhir{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath fill='%235b93e6' d='M0 20 24 9l10 4L58 1l14 10 9-3 19 12z'/%3E%3Cpath fill='%231e56b8' d='M20 20 58 4l8 9 6-1 20 8z'/%3E%3C/svg%3E") right bottom/105px 100% no-repeat,linear-gradient(#e3f0ff,#c4ddff)}
+.rwk-lok{color:#0a22c9;font-weight:800}
 </style></head><body><main>
 <div id="login"><canvas id="bg3"></canvas><div id="ck"><b></b><span></span></div>
 <div class="lw"><div class="lc">
@@ -1105,8 +1121,23 @@ const ALL=[...SEMUA].filter(([k,r])=>/^\d+_\d{4}_\d+$/.test(k)&&r),HPS={};for(co
 const brand=m=>/^(SM|GT)-/.test(m)?"Samsung ":/^RMX/.test(m)?"Realme ":/^CPH/.test(m)?"OPPO ":/^V\d{4}/.test(m)?"vivo ":"";
 const kartu=([k,r])=>{const[no,y,m]=k.split("_").map(Number),d=r.dv||{},n=r.net||{},el=kotakRiwayat(!!r.mandiri);
 const m0=d.m||P[r.hid]||"",hp=m0?namaHP(m0)+(d.m?"":" · dari kunjungan sebelumnya"):"tidak terbaca";
-el.textContent=`${N[no-1]||"-"} (${noRT(no)})\n${B[m]} ${y}, ${r.mandiri?"mandiri":"petugas"}, dicatat ${r.t||"-"} ${r.j||""}${r.ts&&!r.srv?" (jam HP)":""}${r.oc!=null&&r.oc!==r.a?`\nAngka diubah: terbaca ${r.oc}, dikirim ${r.a}`:""}${r.hid?`\nTanda HP: ${r.hid}\nHP ini dipakai untuk ${HPS[r.hid].size} konsumen: No ${[...HPS[r.hid]].sort((a,b)=>a-b).slice(0,15).map(x=>noS(+x)).join(", ")}${HPS[r.hid].size>15?", ...":""}`:""}\nHP: ${hp}${d.os?", "+d.os:""}${d.br?", "+d.br:""}\nInternet: ${[n.isp,n.type,n.city].filter(Boolean).join(", ")||"tidak terbaca"}\nLokasi: `;
-if(r.g){const a=document.createElement("a");a.href=`https://www.google.com/maps?q=${Number(r.g.la)},${Number(r.g.lo)}`;a.target="_blank";a.rel="noopener";a.textContent=`${r.g.la}, ${r.g.lo} (±${r.g.ac} m)`;el.append(a)}else el.append("tidak ada");return el};
+el.classList.add("rwk");if(!r.mandiri)el.classList.add("rwk-petugas");el.style.whiteSpace="normal";
+const E=(t,c,x)=>{const e=document.createElement(t);e.className=c;if(x!=null)e.textContent=x;return e};
+const baris=(j,v)=>{const b=E("div","rwk-b");b.append(E("span","rwk-j",j),v&&v.nodeType?v:E("span","rwk-v",v));return b};
+const svg=(isi,v="0 0 24 24")=>`<svg viewBox="${v}" aria-hidden="true">${isi}</svg>`;
+const IK={rumah:svg('<path fill="#fff" d="M12 2 1 12h3v10h6v-7h4v7h6V12h3z"/>'),tgl:svg('<rect x="2" y="4" width="20" height="18" rx="3" fill="#fff" stroke="#24326b" stroke-width="1.5"/><path fill="#e5232e" d="M2 7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v3H2z"/><path stroke="#24326b" stroke-width="2" d="M7 2v5M17 2v5"/><path stroke="#24326b" stroke-width="2.5" d="M5 13.5h3m2.5 0h3m2.5 0h3M5 18h3m2.5 0h3"/>'),kunci:svg('<g fill="none" stroke="#e89b00" stroke-width="3.5"><circle cx="16" cy="8" r="5"/><path d="M12.5 11.5 3 21m3-3 3 3m0-6 3 3"/></g>'),orang:svg('<g fill="#0b4fd0"><circle cx="8.5" cy="7" r="4.5"/><path d="M0 21c0-12 17-12 17 0z"/><circle cx="17.5" cy="9" r="3.5"/><path d="M16 14c5-2 9 1 8 7h-5c0-3-1-5-3-7z"/></g>'),hp:svg('<rect x="5" y="1" width="14" height="22" rx="3" fill="#101a3d"/><path stroke="#35c46a" stroke-width="3" d="M8 7h3m2 0h3"/><path stroke="#ffb020" stroke-width="3" d="M8 12h3"/><path stroke="#3d8bff" stroke-width="3" d="M13 12h3M8 17h3"/><path stroke="#ff4d5e" stroke-width="3" d="M13 17h3"/>'),net:svg('<g fill="none" stroke="#0b5ce0" stroke-width="3" stroke-linecap="round"><path d="M2 9q10-9 20 0M5.500 13.500q6.500-6 13 0M9 17.500q3-2.500 6 0"/></g><circle cx="12" cy="21" r="2" fill="#0b5ce0"/>'),lok:svg('<path fill="#e5232e" d="M12 1a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8z"/><circle cx="12" cy="9" r="3.200" fill="#fff"/>')};
+const ikon=(e,k)=>{e.firstChild.textContent="";e.firstChild.innerHTML=IK[k];return e};
+const kpl=E("div","rwk-kpl"),isi=E("div","rwk-isi");
+kpl.innerHTML=IK.rumah;
+kpl.append(E("span","rwk-nama",N[no-1]||"-"),E("span","rwk-no",`(${noRT(no)})`));
+el.append(kpl);
+isi.append(ikon(baris("",`${B[m]} ${y}, ${r.mandiri?"mandiri":"petugas"}, ${r.t||"-"} ${r.j||""}${r.ts&&!r.srv?" (jam HP)":""}`),"tgl"));
+if(r.oc!=null&&r.oc!==r.a)isi.append(E("div","rwk-ubah",`✏️ Angka diubah: terbaca ${r.oc}, dikirim ${r.a}`));
+if(r.hid){const H=[...HPS[r.hid]].sort((a,b)=>a-b),w=ikon(baris("",`Dipakai ${H.length} konsumen: ${H.slice(0,15).map(x=>noS(+x)).join(", ")}${H.length>15?", ...":""}`),"orang");if(H.length>1)w.classList.add("rwk-ganda");isi.append(ikon(baris("",`Tanda HP: ${r.hid}`),"kunci"),w)}
+isi.append(ikon(baris("",`${hp}${d.os?", "+d.os:""}${d.br?", "+d.br:""}`),"hp"),ikon(baris("",[n.isp,n.type,n.city].filter(Boolean).join(", ")||"tidak terbaca"),"net"));
+let lok="tidak ada";if(r.g){lok=document.createElement("a");lok.className="rwk-v rwk-lok";lok.href=`https://www.google.com/maps?q=${Number(r.g.la)},${Number(r.g.lo)}`;lok.target="_blank";lok.rel="noopener";lok.textContent=`${r.g.la}, ${r.g.lo} (±${r.g.ac} m)`}
+const akhir=ikon(baris("",lok),"lok");akhir.classList.add("rwk-akhir");isi.append(akhir);
+el.append(isi);return el};
 if(!L.length)return;
 for(const[judul,mandiri]of[["📱 Mandiri (konsumen)",true],["👷 Petugas",false]]){const isi=L.filter(([k,r])=>!!r.mandiri===mandiri),g=lipat(box,`${judul} · ${isi.length}`,false,b=>isi.length?grupWaktu(b,isi,([k,r])=>r.ts,kartu):b.append("Belum ada catatan."));
 g.firstChild.style.cssText+=`;background:${mandiri?"#15803d":"#b45309"};color:#fff`}});
