@@ -191,12 +191,19 @@ function tf(no){const o=CU.tar&&CU.tar[no];if(o)return{t:o[0],m:o[1]};const c=TR
 function bil(no,use,f){f=f||tf(no);if(!f||use==null||isNaN(use))return null;return Math.max(BEBAN+use*f.t,f.m)}
 
 /* --- daftar konsumen --- */
+var RTX={},NOX={};
+function rtOf(n){const r=RTX[n]||(n<=48?"RT 1":n<=127?"RT 2":n>=188&&n<=196?"RT 2 Embong Isor":"RT 3");return/seberang|Embong/.test(r)?"RT 2 Embong Isor":r}
+const rtB=n=>rtOf(n).replace(" Embong Isor","");
+function urut(n){if(NOX[n])return NOX[n];let u=0;for(let k=1;k<=n;k++)if(rtB(k)===rtB(n))u++;return u}
+function noS(n){return rtB(n).replace("RT ","RT")+"-"+urut(n)}
+function noRT(n){return rtOf(n)+" No "+urut(n)}
+function urutan(N){const R=["RT 1","RT 2","RT 2 Embong Isor","RT 3"];return N.map((t,i)=>i).sort((a,b)=>R.indexOf(rtOf(a+1))-R.indexOf(rtOf(b+1))||urut(a+1)-urut(b+1)||a-b)}
 function applyCust(c){
   if(!c||typeof c!=="object")return;
   CU=Object.assign({ren:{},del:[],ext:[],tar:{},base:{}},c);CU.tar=CU.tar||{};CU.base=CU.base||{};CU.ren=CU.ren||{};CU.del=CU.del||[];CU.ext=CU.ext||[];CU.ext=CU.ext.filter(x=>x!=="AGUNG RT.03");
   N=N0.slice();CU.ext.forEach(x=>N.push(x));
   Object.keys(CU.ren).forEach(k=>{if(N[k-1]!==undefined)N[k-1]=CU.ren[k]});
-  DEL=new Set(CU.del);
+  DEL=new Set(CU.del);RTX=CU.rt||{};NOX=CU.no||{};
 }
 const norm=s=>String(s).toLowerCase().replace(/\s+/g," ").trim();
 
@@ -217,11 +224,11 @@ function search(){
   const q=norm($("#q").value),box=$("#res");box.textContent="";
   if(!q){return}
   const out=[];
-  if(/^\d+$/.test(q)){const n=+q;if(n>=1&&n<=N.length&&!DEL.has(n))out.push(n);
-    N.forEach((x,i)=>{const no=i+1;if(no!==n&&!DEL.has(no)&&String(no).startsWith(q))out.push(no)})}
-  else{const tk=q.split(" ");N.forEach((x,i)=>{const no=i+1;if(DEL.has(no))return;const nm=norm(x);if(tk.every(w=>nm.includes(w)))out.push(no)})}
+  const urt=urutan(N).map(i=>i+1).filter(no=>!DEL.has(no));
+  if(/^\d+$/.test(q)){urt.forEach(no=>{if(urut(no)===+q)out.push(no)});urt.forEach(no=>{if(urut(no)!==+q&&String(urut(no)).startsWith(q))out.push(no)})}
+  else{const tk=q.split(" ");urt.forEach(no=>{const nm=norm(N[no-1]+" "+noRT(no)+" "+noS(no));if(tk.every(w=>nm.includes(w)))out.push(no)})}
   if(!out.length){const p=document.createElement("p");p.className="info";p.textContent="Tidak ada yang cocok. Coba ketik sebagian nama atau nomornya.";box.appendChild(p);return}
-  out.slice(0,MAXRES).forEach(no=>{const b=document.createElement("button");b.type="button";b.className="pr";const s=document.createElement("b");s.textContent=no;b.append(s,document.createTextNode(N[no-1]));b.onclick=()=>choose(no);box.appendChild(b)});
+  out.slice(0,MAXRES).forEach(no=>{const b=document.createElement("button");b.type="button";b.className="pr";const s=document.createElement("b");s.textContent=noS(no);b.append(s,document.createTextNode(N[no-1]));b.onclick=()=>choose(no);box.appendChild(b)});
   if(out.length>MAXRES){const p=document.createElement("p");p.className="info";p.textContent="Ada "+(out.length-MAXRES)+" hasil lain. Ketik lebih lengkap untuk mempersempit.";box.appendChild(p)}
 }
 function doCari(){
@@ -236,7 +243,7 @@ function choose(no){
   sel=no;
   $("#q").value="";$("#res").textContent="";
   $("#q-wrap").classList.add("hide");$("#sel").classList.remove("hide");
-  $("#seln").textContent="No "+no+" · "+N[no-1];
+  $("#seln").textContent=noRT(no)+" · "+N[no-1];
   lookup();
 }
 function unchoose(){
@@ -286,7 +293,7 @@ function render(k,note){
     card=el("div","kt"),h=el("div","kh"),ic=el("span");
   ic.innerHTML='<svg viewBox="0 0 22 30" aria-hidden="true"><path d="M11 1C11 1 1.5 12.5 1.5 19a9.5 9.5 0 0 0 19 0C20.5 12.5 11 1 11 1z" fill="#fff"/><path d="M6.5 19.5a4.5 4.5 0 0 0 4 4.4" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/></svg>';
   const ht=el("div","kht");ht.append(el("b","",'AIR BERSIH "TIRTO UTOMO"'),el("span","","RW 04 - JUNREJO"));
-  h.append(ic.firstChild,ht,el("div","kno",k.no));card.appendChild(h);
+  h.append(ic.firstChild,ht,el("div","kno",noS(k.no)));card.appendChild(h);
   const bl=el("div","kbl");bl.append(el("small","","Bulan Tagihan"),el("b","",k.bln));card.appendChild(bl);
   const nm=el("div","knm");nm.append(el("small","","Nama Konsumen"),el("b","",k.nama));card.appendChild(nm);
   const gr=el("div","kgr");
@@ -327,7 +334,7 @@ async function yearCard(btn,box){
       const u=+c.a-+pa,tot=c.tg!=null?+c.tg:bil(no,u,f);rows.push({m,pa:+pa,a:+c.a,u,tot});tu+=u;tt+=tot;n++}
     const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
     const card=el("div","kt yt");card.style.marginTop="12px";
-    const h=el("div","kh"),ht=el("div","kht");ht.append(el("b","",'AIR BERSIH "TIRTO UTOMO"'),el("span","","RW 04 - JUNREJO"));h.append(ht,el("div","kno",no));card.appendChild(h);
+    const h=el("div","kh"),ht=el("div","kht");ht.append(el("b","",'AIR BERSIH "TIRTO UTOMO"'),el("span","","RW 04 - JUNREJO"));h.append(ht,el("div","kno",noS(no)));card.appendChild(h);
     const yh=el("div","yh");const l=el("div");l.append(el("small","","Kartu Tahunan"),el("b","",y));yh.appendChild(l);
     const r=el("div");r.style.textAlign="right";r.append(el("small","","Nama Konsumen"));const nb=el("b","",N[no-1]);nb.style.display="block";nb.style.fontSize="17px";r.appendChild(nb);yh.appendChild(r);card.appendChild(yh);
     const w=el("div","yw"),t=el("table"),th=el("thead"),trh=el("tr");["Bulan","Lalu","Ini","m³","Tagihan"].forEach(x=>trh.appendChild(el("th","",x)));th.appendChild(trh);t.appendChild(th);
@@ -365,7 +372,7 @@ function pdfHead(d,W,no,sub){
   d.setFont("helvetica","normal");d.setFontSize(sub.f2);d.text("RW 04 - JUNREJO",sub.x0+u*4.2,cy+u*1.7);
   const pw=sub.pw,ph=sub.ph,px=W-sub.x0-pw,py=cy-ph/2;
   d.setFillColor(255,255,255);d.roundedRect(px,py,pw,ph,ph/2,ph/2,"F");
-  d.setTextColor(0,0,0);d.setFont("helvetica","bold");d.setFontSize(sub.f3);d.text(String(no),px+pw/2,cy+sub.f3*.12,{align:"center"});
+  d.setTextColor(0,0,0);d.setFont("helvetica","bold");d.setFontSize(sub.f3);d.text(noS(no),px+pw/2,cy+sub.f3*.12,{align:"center"});
 }
 async function pdfKartu(k,btn){
   const t0=btn.textContent;btn.disabled=true;btn.textContent="Membuat PDF...";
@@ -390,7 +397,7 @@ async function pdfKartu(k,btn){
     d.setFont("helvetica","bold");d.setFontSize(8);d.text("Total Tagihan",6.5,45.7);
     d.setFontSize(11);d.text(rp(k.tot),W-6.5,45.9,{align:"right"});
     d.setFont("helvetica","normal");d.setFontSize(4.4);d.text("UNTUK KOMPLAIN, LANGSUNG KE PAK TARI",W/2,51.8,{align:"center"});
-    d.save("Kartu-"+k.no+"-"+fnm(k.nama)+"-"+fnm(k.bln)+".pdf");track("pdf",{no:k.no,j:"kartu"});
+    d.save("Kartu-"+noS(k.no)+"-"+fnm(k.nama)+"-"+fnm(k.bln)+".pdf");track("pdf",{no:k.no,j:"kartu"});
   }catch(e){status((e&&e.message)||"Gagal membuat PDF","err")}
   btn.disabled=false;btn.textContent=t0;
 }
@@ -418,7 +425,7 @@ async function pdfTahun(Y,btn){
     d.setFont("helvetica","bold");d.setFontSize(9.5);d.text("Total",cx[0],y+5.2);d.text(String(Y.tu),cx[3],y+5.2,{align:"right"});d.text(rp(Y.tt),cx[4],y+5.2,{align:"right"});
     d.setLineWidth(.35);d.line(x0,y+7.5,x1,y+7.5);
     d.setFont("helvetica","normal");d.setFontSize(5.5);d.text(Y.n+" BULAN TERCATAT",W/2,H-10,{align:"center"});d.text("UNTUK KOMPLAIN, LANGSUNG KE PAK TARI",W/2,H-6.5,{align:"center"});
-    d.save("Tahunan-"+Y.no+"-"+fnm(Y.nama)+"-"+Y.y+".pdf");track("pdf",{no:Y.no,j:"tahun"});
+    d.save("Tahunan-"+noS(Y.no)+"-"+fnm(Y.nama)+"-"+Y.y+".pdf");track("pdf",{no:Y.no,j:"tahun"});
   }catch(e){status((e&&e.message)||"Gagal membuat PDF","err")}
   btn.disabled=false;btn.textContent=t0;
 }
