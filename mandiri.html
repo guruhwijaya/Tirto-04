@@ -180,7 +180,8 @@ function qrisDinamis(q,n){const t=[];for(let i=0;i+4<=q.length;){const id=q.slic
 let o="",ada=0;for(const[id,v]of t){if(["54","55","56","57","63"].includes(id))continue;if(id==="58"){o+=tlv("54",String(n));ada=1}o+=tlv(id,id==="01"?"12":v)}
 if(!ada)throw Error("Teks QRIS tidak valid");o+="6304";return o+crc(o)}
 const lunas=async(yy,mm)=>{try{const x=await get(`_bayar_${no}_${yy}_${mm}`);return x&&x.lunas?x:null}catch(e){return null}};
-const cap=()=>{const c=document.createElement("div");c.textContent="LUNAS";c.style.cssText="display:inline-block;margin:8px auto;padding:4px 18px;border:4px double #c1121f;border-radius:10px;color:#c1121f;font:900 30px sans-serif;letter-spacing:4px;transform:rotate(-12deg)";const d=document.createElement("div");d.style.textAlign="center";d.append(c);return d};
+const tagih=(mm,yy)=>`Tagihan ${B[(mm+1)%12]} ${mm===11?+yy+1:yy} (pakai ${B[mm]})`;
+const cap=(x,mm,yy)=>{const c=document.createElement("div");c.textContent="LUNAS";c.style.cssText="display:inline-block;margin:8px auto;padding:4px 18px;border:4px double #c1121f;border-radius:10px;color:#c1121f;font:900 30px sans-serif;letter-spacing:4px;transform:rotate(-12deg)";const d=document.createElement("div");d.style.textAlign="center";d.append(c);if(x){const i=document.createElement("div");i.style.cssText="font-weight:700;margin-top:6px";i.textContent=tagih(mm,yy)+(x.t?`. Dibayar ${String(x.t).split("-").reverse().join("/")} via ${x.c||"-"}`:"");d.append(i)}return d};
 function bayar(box,r,bln){const w=document.createElement("div"),n=Math.round(r.tg),id=userRT(no),ket=`${id} ${bln}`;
 w.innerHTML='<div style="text-align:center;margin-top:6px;white-space:pre-line"></div><div style="display:flex;gap:6px"><button type="button">QRIS</button><button type="button">Tunai</button></div><a target="_blank" rel="noopener" style="display:block;margin-top:8px;padding:12px;border-radius:10px;background:#128c4a;color:#fff;font-weight:700;text-align:center;text-decoration:none">Kirim bukti bayar ke WA</a><p class="hn">Lampirkan tangkapan layar bukti bayar di chat WA. Stempel LUNAS muncul setelah admin mengonfirmasi.</p>';
 const out=w.children[0],[qr,tn]=w.querySelectorAll("button");
@@ -194,7 +195,7 @@ const k=document.createElement("div");k.className="pn";k.innerHTML="<strong></st
 box.append(w);qr.onclick()}
 /* Panel bayar di halaman utama: setelah kirim atau saat login ulang */
 async function tampilBayar(r){$("by")?.remove();if(!r||r.tg==null)return;const box=document.createElement("div");box.id="by";$("ms").after(box);
-box.append(tabel(r,`${B[m]} ${y}`));if(await lunas(y,m))box.append(cap());else bayar(box,r,`${B[m]} ${y}`)}
+box.append(tabel(r,tagih(m,y)));const x=await lunas(y,m);if(x)box.append(cap(x,m,y));else bayar(box,r,tagih(m,y))}
 /* Satu tabel ringkas: catatan meter + tagihan */
 function tabel(r,judul){const t=document.createElement("table");t.className="tg";
 const row=(a,isi,c)=>{const tr=t.insertRow();if(c)tr.className=c;tr.insertCell().textContent=a;tr.insertCell().textContent=isi};
@@ -373,8 +374,8 @@ const sm=document.createElement("small");sm.textContent=r?r.a+" m³":"-";c.appen
 LP[k]?.then(x=>{if(x&&tk===AT){const st=cap();st.firstChild.style.cssText+=";font-size:11px;letter-spacing:1px;border-width:3px;padding:0 3px;margin:2px 0 0";c.append(st)}});
 let ketuk=0;if(r)c.onclick=async()=>{const u=++ketuk,L=await LP[k];if(u!==ketuk||tk!==AT)return;const pr=k?R[k-1]:await bulan(AY-1,11).catch(()=>null);if(u!==ketuk||tk!==AT)return;
 let pk=r.u,tg=r.tg;if(tg==null&&r.tr!=null&&pr&&r.a>=pr.a){pk=r.a-pr.a;tg=Math.max(BEBAN+pk*r.tr,r.mn)}
-det.textContent="";const rr={...r,u:pk,tg};det.append(tabel(rr,`${B[k]} ${AY}`));
-if(tg!=null&&pk!=null&&r.tr!=null){if(L)det.append(cap());else bayar(det,rr,`${B[k]} ${AY}`)}
+det.textContent="";const rr={...r,u:pk,tg};det.append(tabel(rr,tagih(k,AY)));
+if(tg!=null&&pk!=null&&r.tr!=null){if(L)det.append(cap(L,k,AY));else bayar(det,rr,tagih(k,AY))}
 else{const c=document.createElement("p");c.style.cssText="padding:10px;border:2px solid #b45309;border-radius:10px;background:#fff7ed;color:#92400e;font-weight:700";const bl=`${B[(k+11)%12]} ${k?AY:AY-1}`;c.textContent="Tagihan belum bisa dihitung: "+(!pr?`angka ${bl} belum ada.`:r.a<pr.a?`angka lebih kecil dari ${bl} (${pr.a} m³).`:"tarif belum ditentukan.")+" Hubungi petugas.";det.append(c)}
 if(r.p){const im=new Image();im.src=r.p;im.alt="Foto meteran";im.title="Ketuk untuk perbesar";im.onclick=()=>im.classList.toggle("penuh");det.append(im)}det.scrollIntoView({behavior:"smooth",block:"nearest"})};else c.disabled=true;
 g.append(c)})}catch(e){if(tk===AT)det.textContent="Album belum bisa dimuat. Coba lagi."}}

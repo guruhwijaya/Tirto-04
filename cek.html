@@ -260,14 +260,14 @@ async function lookup(){
   if(!sel||!ready)return;
   const me=++seq,no=sel,m=+$("#bl").value,y=+$("#th").value,pm=(m+11)%12,py=m===0?y-1:y;
   status("");loading();track("cek",{no,y,m});
-  const bln=B[m]+" "+y,blank=(note,x)=>{render(Object.assign({no,nama:N[no-1],bln,pa:"-",a:"-",u:"-",tot:null,f:null,t:""},x||{}),note);status("")};
+  const bln=B[(m+1)%12]+" "+(m===11?y+1:y)+" (pakai "+B[m].slice(0,3)+")",blank=(note,x)=>{render(Object.assign({no,nama:N[no-1],bln,pa:"-",a:"-",u:"-",tot:null,f:null,t:""},x||{}),note);status("")};
   try{
     if(REQUIRE_LOCK){
       if(LOCK===null||Date.now()-LOCK.t>3e5){const l=await gget("_lock");LOCK={t:Date.now(),v:l&&typeof l==="object"?l:{}}}
       if(me!==seq)return;
       if(!LOCK.v[y+"_"+m]){blank("Tagihan "+B[m]+" "+y+" belum bisa ditampilkan. Tagihan baru tayang setelah pencatatan meter SELURUH pelanggan bulan ini tuntas dan sudah dikunci oleh petugas. Coba cek lagi beberapa hari ke depan, atau pilih bulan sebelumnya untuk tagihan yang sudah tersedia.");return}
     }
-    const [c,p]=await Promise.all([gget(no+"_"+y+"_"+m),gget(no+"_"+py+"_"+pm)]);
+    const [c,p,by]=await Promise.all([gget(no+"_"+y+"_"+m),gget(no+"_"+py+"_"+pm),gget("_bayar_"+no+"_"+y+"_"+m).catch(()=>undefined)]);
     if(me!==seq)return;
     if(!c||typeof c!=="object"){blank("Meter "+B[m]+" "+y+" untuk "+N[no-1]+" belum dicatat. Pilih bulan lain atau hubungi Pak Tari.");return}
     const pa=p&&typeof p==="object"?p.a:(CU.base&&CU.base[no]!=null?CU.base[no]:null);
@@ -276,7 +276,7 @@ async function lookup(){
     if(+c.a<+pa){blank("Angka meter bulan ini lebih kecil dari bulan lalu, perlu diperiksa. Silakan hubungi Pak Tari.",{pa:+pa,a:+c.a});return}
     if(!f){blank("Tarif belum diisi. Silakan hubungi Pak Tari.",{pa:+pa,a:+c.a,u:+c.a-+pa});return}
     const u=+c.a-+pa,tot=c.tg!=null?+c.tg:bil(no,u,f);
-    render({no,nama:N[no-1],bln:B[m]+" "+y,pa:+pa,a:+c.a,u,tot,f,t:c.t||""});
+    render({no,nama:N[no-1],bln,pa:+pa,a:+c.a,u,tot,f,t:c.t||"",by});
     status("");
   }catch(e){
     if(me!==seq)return;
@@ -302,6 +302,8 @@ function render(k,note){
   const tt=el("div","ktt");tt.append(el("span","","Total Tagihan"),el("b","",k.tot==null?"-":rp(k.tot)));card.appendChild(tt);
   card.appendChild(el("div","kf","Untuk komplain, langsung ke Pak Tari"));
   o.appendChild(card);
+  if(k.by&&k.by.lunas){const s=el("div","","LUNAS"),w=el("div");w.style.textAlign="center";s.style.cssText="display:inline-block;margin:10px auto 4px;padding:4px 18px;border:4px double #c1121f;border-radius:10px;color:#c1121f;background:#fff;font:900 30px sans-serif;letter-spacing:4px;transform:rotate(-10deg)";const i=el("div","",k.by.t?"Dibayar "+String(k.by.t).split("-").reverse().join("/")+" via "+(k.by.c||"-"):"");i.style.fontWeight="700";w.append(s,i);o.appendChild(w)}
+  else if(k.by===undefined&&k.tot!=null){const i=el("p","rin","Status pembayaran belum bisa dimuat. Coba lagi.");o.appendChild(i)}
   if(note){const r=el("div","rin w");r.append(el("b","","⚠"),el("span","",note));o.appendChild(r);addYr(o,k);return}
   const r=el("p","rin");
   const raw=BEBAN+k.u*k.f.t;
@@ -323,6 +325,7 @@ async function yearCard(btn,box){
     if(REQUIRE_LOCK&&(LOCK===null||Date.now()-LOCK.t>3e5)){const l=await gget("_lock");LOCK={t:Date.now(),v:l&&typeof l==="object"?l:{}}}
     const keys=[no+"_"+(y-1)+"_11"];for(let m=0;m<12;m++)keys.push(no+"_"+y+"_"+m);
     const d=await Promise.all(keys.map(k=>gget(k).catch(()=>undefined)));
+    const by=await Promise.all(Array.from({length:12},(_,m)=>gget("_bayar_"+no+"_"+y+"_"+m).catch(()=>null)));
     if(me!==seq)return;
     if(d.some(x=>x===undefined)){throw new Error("Sebagian data gagal dimuat")}
     const f0=tf(no),rows=[];let tu=0,tt=0,n=0;
@@ -341,7 +344,7 @@ async function yearCard(btn,box){
     const tb=el("tbody");
     rows.forEach(x=>{const tr=el("tr");tr.appendChild(el("td","",B[x.m]));
       if(x.u==null){const td=el("td","na",x.bad?"Perlu diperiksa":"Belum ada");td.colSpan=4;tr.appendChild(td)}
-      else[x.pa,x.a,x.u,rp(x.tot)].forEach(q=>tr.appendChild(el("td","",q)));tb.appendChild(tr)});
+      else[x.pa,x.a,x.u,rp(x.tot)+(by[x.m]&&by[x.m].lunas?" ✅":"")].forEach(q=>tr.appendChild(el("td","",q)));tb.appendChild(tr)});
     t.appendChild(tb);
     const tf2=el("tfoot"),trf=el("tr");trf.appendChild(el("td","","Total"));const e1=el("td");e1.colSpan=2;trf.appendChild(e1);trf.append(el("td","",tu),el("td","",rp(tt)));tf2.appendChild(trf);t.appendChild(tf2);
     w.appendChild(t);card.appendChild(w);card.appendChild(el("div","kf",n+" bulan tercatat · Untuk komplain, langsung ke Pak Tari"));
@@ -396,7 +399,9 @@ async function pdfKartu(k,btn){
     d.setLineWidth(.8);d.roundedRect(4,40.5,W-8,8.2,2,2);
     d.setFont("helvetica","bold");d.setFontSize(8);d.text("Total Tagihan",6.5,45.7);
     d.setFontSize(11);d.text(rp(k.tot),W-6.5,45.9,{align:"right"});
-    d.setFont("helvetica","normal");d.setFontSize(4.4);d.text("UNTUK KOMPLAIN, LANGSUNG KE PAK TARI",W/2,51.8,{align:"center"});
+    const L=k.by&&k.by.lunas?k.by:null;
+    if(L){d.setDrawColor(193,18,31);d.setTextColor(193,18,31);d.setFillColor(255,255,255);d.setLineWidth(.6);d.roundedRect(32,41.7,19,5.8,1,1,"FD");d.setFont("helvetica","bold");d.setFontSize(11);d.text("LUNAS",41.5,46,{align:"center"});d.setTextColor(0,0,0);d.setDrawColor(0,0,0)}
+    d.setFont("helvetica",L?"bold":"normal");d.setFontSize(4.4);d.text(L&&L.t?"DIBAYAR "+String(L.t).split("-").reverse().join("/")+" VIA "+String(L.c||"-").toUpperCase()+"  |  KOMPLAIN KE PAK TARI":"UNTUK KOMPLAIN, LANGSUNG KE PAK TARI",W/2,51.8,{align:"center"});
     d.save("Kartu-"+noS(k.no)+"-"+fnm(k.nama)+"-"+fnm(k.bln)+".pdf");track("pdf",{no:k.no,j:"kartu"});
   }catch(e){status((e&&e.message)||"Gagal membuat PDF","err")}
   btn.disabled=false;btn.textContent=t0;
