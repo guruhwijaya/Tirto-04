@@ -253,7 +253,7 @@ g.addEventListener("contextmenu",function(e){e.preventDefault()})})()</script>
   <label>Jadwal catat &amp; tagih (tanggal 1–31). Jika melebihi jumlah hari, dipakai tanggal terakhir bulan itu.</label>
   <div class="row"><input id="jc1" type="number" inputmode="numeric" min="1" max="31" placeholder="Catat dari"><input id="jc2" type="number" inputmode="numeric" min="1" max="31" placeholder="Catat sampai"></div>
   <div class="row" style="margin-top:8px"><input id="jt1" type="number" inputmode="numeric" min="1" max="31" placeholder="Tagih dari"><input id="jt2" type="number" inputmode="numeric" min="1" max="31" placeholder="Tagih sampai"></div>
-  <label>Bulan yang dicatat petugas</label><select id="jbl"></select>
+  <label>Bulan yang dicatat petugas (jika dipilih, pencatatan terbuka tanpa batas tanggal. Otomatis: ikut jadwal)</label><select id="jbl"></select>
   <label>Tahun (hanya berlaku jika bulan dipilih)</label><select id="jth"><option value="0">Otomatis</option><option>2026</option><option>2027</option><option>2028</option></select>
   <div class="row" style="margin-top:8px"><button class="btn p" id="jds">Simpan jadwal</button><button class="btn" id="jics">Unduh pengingat HP</button></div>
   <p class="info" id="jdi">Pengingat muncul di halaman Catat sesuai tanggal. Tombol kedua membuat pengingat berulang di kalender HP.</p>
@@ -439,7 +439,7 @@ $("#rkb").onclick=async()=>{const v=$("#rkp").value,e=$("#rke");
   e.textContent="";$("#rkp").value="";ls.s("rekap_ok",String(Date.now()));location.href=REKAP_URL};
 $("#rkp").onkeydown=ev=>{if(ev.key==="Enter")$("#rkb").click()};
 $("#out").onclick=()=>{try{localStorage.removeItem("sesi2")}catch(e){}role=null;$("#own").classList.add("hide");$("#ed").checked=false;$("#edw").classList.add("hide");$("#nof").checked=false;$("#nofw").classList.add("hide");$("#pc").classList.remove("hide");$("#big").style.display="none";$("#app").classList.add("hide");$("#login").classList.remove("hide");show("catat",1)};
-let CV="catat";function show(v,np){if((v==="catat"||v==="prog")&&!bukaCatat())v="album";if(!np&&v!==CV){try{history.pushState({v:v},"")}catch(e){}}CV=v;if(v==="catat")rebuild();if(v==="admin"){setTimeout(byBuka,0);setTimeout(devRender,0);fbUI(1);$("#mx").value=MAXU;jdFill()}["catat","album","prog","admin"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="album")album();if(v==="prog")prog();if(v==="admin")count()}
+let CV="catat";function show(v,np){if(v==="catat"&&!bukaCatat())v="album";if(!np&&v!==CV){try{history.pushState({v:v},"")}catch(e){}}CV=v;if(v==="catat")rebuild();if(v==="admin"){setTimeout(byBuka,0);setTimeout(devRender,0);fbUI(1);$("#mx").value=MAXU;jdFill()}["catat","album","prog","admin"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="album")album();if(v==="prog")prog();if(v==="admin")count()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 async function info(){const i=$("#nm").value;$("#no").value=i===""?"":urut(+i+1);const el=$("#inf"),mh=$("#mh");el.className="info";mh.textContent="";
  if(i===""){el.textContent="";return}
@@ -879,15 +879,16 @@ function jdTabel(){const el=$("#jdb");if(!el)return;const t=new Date(),v=["#jc1"
   h+="<p><b>"+B[m]+" "+y+"</b> (akhir bulan tgl "+a.n+")<br>"+(y===2027&&m===0?"Catat awal 1–10 (pilih Desember)<br>":"")+"Catat "+a.cs+"–"+a.ce+" · Tagih "+a.ts+"–"+a.te+" (pemakaian "+B[(m+11)%12]+")</p>"}
  el.innerHTML=h}
 ["#jc1","#jc2","#jt1","#jt2"].forEach(x=>$(x).addEventListener("input",jdTabel));
-const bukaCatat=()=>{if(role!=="petugas"||masaAwal())return true;const d=new Date().getDate(),a=jdKini();return d>=a.cs&&d<=a.ce};
-function gate(){blPetugas();const ok=bukaCatat();document.querySelectorAll("nav [data-v=catat],nav [data-v=prog]").forEach(b=>b.classList.toggle("hide",!ok));
+const bukaCatat=()=>{if(role!=="petugas"||JD.bl>=0||masaAwal())return true;const d=new Date().getDate(),a=jdKini();return d>=a.cs&&d<=a.ce};
+function gate(){blPetugas();const ok=bukaCatat();document.querySelectorAll("nav [data-v=catat]").forEach(b=>b.classList.toggle("hide",!ok));
  const t=$("#tutup");t.classList.toggle("hide",ok);if(ok)return;
- const kini=new Date(),lewat=kini.getDate()>jdKini().ce,g=lewat?1:0,a=jdKini(g);t.textContent="🔒 Pencatatan "+B[(kini.getMonth()+g)%12]+" dibuka tanggal "+a.cs+" sampai "+a.ce+". Sekarang hanya bisa melihat album.";
- if(CV==="catat"||CV==="prog")show("album",1)}
+ const kini=new Date(),lewat=kini.getDate()>jdKini().ce,g=lewat?1:0,a=jdKini(g);t.textContent="🔒 Pencatatan "+B[(kini.getMonth()+g)%12]+" dibuka tanggal "+a.cs+" sampai "+a.ce+". Sekarang hanya bisa melihat Album dan Progres.";
+ if(CV==="catat")show("album",1)}
 setInterval(()=>{if(role)gate()},60000);
 async function remind(){gate();const el=$("#rm");if(!el)return;const t=new Date(),d=t.getDate(),m=t.getMonth()+1,tot=N.length-DEL.size,J=jdKini(),J1=jdKini(1);let h="",c="";
- if(masaAwal()){const s=await doneSet(12),n=tot-[...s].filter(x=>!DEL.has(x)).length;c=n>0?"w":"ok";h=n>0?"📝 <b>Pencatatan awal (1–10 Januari).</b> Pilih bulan <b>Desember</b>. Belum dicatat "+n+" dari "+tot+".":"✅ Semua angka awal (Desember) sudah dicatat.";}
-  else if(d>=J.cs&&d<=J.ce){const mc=role==="petugas"?+$("#bl").value+1:m,s=await doneSet(mc),n=tot-[...s].filter(x=>!DEL.has(x)).length;
+ if(role==="petugas"&&JD.bl>=0){const b=JD.bl,y=yearFor(b),s=await doneSet(b,y),n=tot-[...s].filter(x=>!DEL.has(x)).length;c=n>0?"w":"ok";h=(n>0?"📝 <b>Pencatatan dibuka admin:</b> ":"✅ <b>Sudah dicatat semua:</b> ")+B[b]+" "+y+". Belum dicatat "+n+" dari "+tot+".";}
+  else if(masaAwal()){const s=await doneSet(11,2026),n=tot-[...s].filter(x=>!DEL.has(x)).length;c=n>0?"w":"ok";h=n>0?"📝 <b>Pencatatan awal (1–10 Januari).</b> Bulan yang dicatat: <b>Desember 2026</b>. Belum dicatat "+n+" dari "+tot+".":"✅ Semua angka awal (Desember) sudah dicatat.";}
+  else if(d>=J.cs&&d<=J.ce){const mc=role==="petugas"?+$("#bl").value+1:m,s=await doneSet(mc-1),n=tot-[...s].filter(x=>!DEL.has(x)).length;
   if(n>0){c="w";h="📝 <b>Saatnya mencatat meter.</b> Bulan "+B[mc-1]+": belum dicatat "+n+" dari "+tot+"."}else{c="ok";h="✅ Semua meter bulan "+B[mc-1]+" sudah dicatat. Cek di Progres lalu kunci bulan."}}
  else if(d>=J.ts&&d<=J.te){const pm=m===1?12:m-1;c="w";h="💰 <b>Saatnya menagih.</b> Tagihan pemakaian bulan "+B[pm-1]+". Buka Progres → Cetak, unduh &amp; kirim."}
  else h="Belum waktunya. Berikutnya: catat tgl "+(d<J.cs?J.cs:J1.cs)+", tagih tgl "+(d<J.ts?J.ts:J1.ts)+".";
