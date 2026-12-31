@@ -260,7 +260,7 @@ async function lookup(){
   if(!sel||!ready)return;
   const me=++seq,no=sel,m=+$("#bl").value,y=+$("#th").value,pm=(m+11)%12,py=m===0?y-1:y;
   status("");loading();track("cek",{no,y,m});
-  const bln=B[(m+1)%12]+" "+(m===11?y+1:y)+" (pakai "+B[m].slice(0,3)+")",blank=(note,x)=>{render(Object.assign({no,nama:N[no-1],bln,pa:"-",a:"-",u:"-",tot:null,f:null,t:""},x||{}),note);status("")};
+  const bln=B[(m+1)%12]+" "+(m===11?y+1:y),blank=(note,x)=>{render(Object.assign({no,nama:N[no-1],bln,pa:"-",a:"-",u:"-",tot:null,f:null,t:""},x||{}),note);status("")};
   try{
     if(REQUIRE_LOCK){
       if(LOCK===null||Date.now()-LOCK.t>3e5){const l=await gget("_lock");LOCK={t:Date.now(),v:l&&typeof l==="object"?l:{}}}
@@ -286,6 +286,8 @@ async function lookup(){
 }
 
 /* --- kartu tagihan --- */
+const ktr=b=>"Pencatatan Meter Bulan "+B[(B.findIndex(n=>n.toUpperCase()===String(b).split(" ")[0].toUpperCase())+11)%12]+" Akhir";
+
 function render(k,note){
   const o=$("#out");o.classList.remove("hide");o.textContent="";
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},
@@ -300,7 +302,7 @@ function render(k,note){
   [["Meter Bulan Lalu",k.pa],["Meter Bulan Ini",k.a],["Jumlah Meter",k.u,1]].forEach(q=>{const b=el("div","kbx"+(q[2]?" hl":""));b.append(el("small","",q[0]),el("b","",v(q[1])));gr.appendChild(b)});
   card.appendChild(gr);
   const tt=el("div","ktt");tt.append(el("span","","Total Tagihan"),el("b","",k.tot==null?"-":rp(k.tot)));card.appendChild(tt);
-  card.appendChild(el("div","kf","Untuk komplain, langsung ke Pak Tari"));
+  card.appendChild(el("div","kf",ktr(k.bln)));
   o.appendChild(card);
   if(k.by&&k.by.lunas){const s=el("div","","LUNAS"),w=el("div");w.style.textAlign="center";s.style.cssText="display:inline-block;margin:10px auto 4px;padding:4px 18px;border:4px double #c1121f;border-radius:10px;color:#c1121f;background:#fff;font:900 30px sans-serif;letter-spacing:4px;transform:rotate(-10deg)";const i=el("div","",k.by.t?"Dibayar "+String(k.by.t).split("-").reverse().join("/")+" via "+(k.by.c||"-"):"");i.style.fontWeight="700";w.append(s,i);o.appendChild(w)}
   else if(k.by===undefined&&k.tot!=null){const i=el("p","rin","Status pembayaran belum bisa dimuat. Coba lagi.");o.appendChild(i)}
@@ -401,7 +403,7 @@ async function pdfKartu(k,btn){
     d.setFontSize(11);d.text(rp(k.tot),W-6.5,45.9,{align:"right"});
     const L=k.by&&k.by.lunas?k.by:null;
     if(L){d.setDrawColor(193,18,31);d.setTextColor(193,18,31);d.setFillColor(255,255,255);d.setLineWidth(.6);d.roundedRect(32,41.7,19,5.8,1,1,"FD");d.setFont("helvetica","bold");d.setFontSize(11);d.text("LUNAS",41.5,46,{align:"center"});d.setTextColor(0,0,0);d.setDrawColor(0,0,0)}
-    d.setFont("helvetica",L?"bold":"normal");d.setFontSize(4.4);d.text(L&&L.t?"DIBAYAR "+String(L.t).split("-").reverse().join("/")+" VIA "+String(L.c||"-").toUpperCase()+"  |  KOMPLAIN KE PAK TARI":"UNTUK KOMPLAIN, LANGSUNG KE PAK TARI",W/2,51.8,{align:"center"});
+    d.setFont("helvetica",L?"bold":"normal");d.setFontSize(4.4);d.text(L&&L.t?"DIBAYAR "+String(L.t).split("-").reverse().join("/")+" VIA "+String(L.c||"-").toUpperCase()+"  |  "+ktr(k.bln).toUpperCase():ktr(k.bln).toUpperCase(),W/2,51.8,{align:"center"});
     d.save("Kartu-"+noS(k.no)+"-"+fnm(k.nama)+"-"+fnm(k.bln)+".pdf");track("pdf",{no:k.no,j:"kartu"});
   }catch(e){status((e&&e.message)||"Gagal membuat PDF","err")}
   btn.disabled=false;btn.textContent=t0;

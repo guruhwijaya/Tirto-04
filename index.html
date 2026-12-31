@@ -712,10 +712,11 @@ function mkXlsx(T){
   ["xl/styles.xml",styles],
   ["xl/worksheets/sheet1.xml",sheet]])}
 async function doXlsx(){const T=await tbl(),u=URL.createObjectURL(mkXlsx(T)),a=document.createElement("a");a.href=u;a.download=T.file+".xlsx";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$("#exi").textContent="File "+T.file+".xlsx diunduh. Buka dengan Excel atau Google Sheets."}
+const ktr=b=>"Pencatatan Meter Bulan "+B[(B.findIndex(n=>n.toUpperCase()===String(b).split(" ")[0].toUpperCase())+11)%12]+" Akhir";
 function drawCard(x,S,ox,oy,w,h,k,bln,rp){const mm=v=>v*S,pt=v=>v*0.3528*S,ff="Calibri,Carlito,Arial,sans-serif",bw=0.53,F=(z,b)=>{x.font=(b?"bold ":"")+Math.round(pt(z)*10)/10+"px "+ff};
  x.fillStyle=x.strokeStyle="#000";x.lineWidth=mm(bw);x.strokeRect(mm(ox+bw/2),mm(oy+bw/2),mm(w-bw),mm(h-bw));
  const hh=4.4+9.5*0.3528*1.2,hy=oy+bw+hh;x.textBaseline="middle";x.textAlign="center";F(9.5,1);x.fillText('AIR BERSIH "TIRTO UTOMO" RW 04 - JUNREJO',mm(ox+w/2),mm(oy+bw+hh/2));x.fillRect(mm(ox+bw),mm(hy),mm(w-2*bw),mm(bw));
- const fh=3+8.5*0.3528*1.2,fy=oy+h-bw-fh,fc=mm(fy+fh/2);x.textAlign="left";F(8.5,0);x.fillText("Untuk komplain, silahkan langsung ke Pak Tari",mm(ox+bw+2),fc);
+ const fh=3+8.5*0.3528*1.2,fy=oy+h-bw-fh,fc=mm(fy+fh/2);x.textAlign="left";F(8.5,0);x.fillText(ktr(bln),mm(ox+bw+2),fc);
  x.textAlign="right";F(10,1);const no=noS(k.no),nx=mm(ox+w-bw-2),tw=x.measureText(no).width;x.fillText(no,nx,fc);x.fillRect(nx-tw,fc+pt(10)*0.55,tw,Math.max(1,S*0.2));
  const lh=9*0.3528*1.35,y0=hy+bw+1,g=(fy-y0-(6*lh+1))/8,lx=ox+bw+2,vr=ox+w-bw-2,vl=lx+43,
   rows=[["Bulan Tagihan",'"'+bln+'"',1,1],["Nama Konsumen",k.n,1,1],["Jumlah Meter Bulan Lalu",k.pa],["Jumlah Meter Bulan Ini",k.a],["Jumlah Meter",k.u],null,["Total Tagihan",rp(k.b)+(k.lunas?" (LUNAS)":""),1]];
@@ -751,7 +752,7 @@ async function buildCards(){const ex=$("#exi");if(RM){ex.textContent="Pilih Per 
  const L=await lall(),m=+$("#pm").value,y=PYR(),pm=(m+11)%12,py=m===0?y-1:y,g=(i,yy,mm)=>{const r=L.get(key(i+1,yy,mm));return r&&typeof r==="object"?r:null},cs=[];let skip=0,none=0;
  urutan(N).forEach(i=>{const t=N[i],no=i+1;if(DEL.has(no))return;const c=g(i,y,m);if(!c){none++;return}const p=g(i,py,pm),pa=p?p.a:(CU.base&&CU.base[no]!=null?CU.base[no]:null),f=c.tr!=null?{t:c.tr,m:c.mn}:tf(no);if(pa==null||c.a<pa||!f){skip++;return}const u=c.a-pa,b=c.tg!=null?c.tg:bil(no,u,f);cs.push({lunas:!!byAda(L,y,m,no),no,n:t,pa,a:c.a,u,t:f.t,b,mn:b===f.m&&BEBAN+u*f.t<f.m?f.m:0,d:c.t||""})});
  if(!cs.length){ex.textContent="Belum ada catatan lengkap untuk "+B[m]+" "+y+", jadi belum ada kartu yang bisa dibuat.";return null}
- const R=(a,v,bd,lf)=>'<div class="kr"><span>'+a+'</span><span>:</span><span style="'+(bd?'font-weight:bold;':'')+(lf?'text-align:left':'')+'">'+v+'</span></div>',bln=(tagBln(m,y)+" (pakai "+B[m].slice(0,3)+")").toUpperCase(),card=k=>'<div class="kt"><div class="kh">AIR BERSIH "TIRTO UTOMO" RW 04 - JUNREJO</div><div class="kb">'+R("Bulan Tagihan",'"'+bln+'"',1,1)+R("Nama Konsumen",esc(k.n),1,1)+R("Jumlah Meter Bulan Lalu",k.pa)+R("Jumlah Meter Bulan Ini",k.a)+R("Jumlah Meter",k.u)+'<div style="height:1mm"></div>'+R("Total Tagihan",rp(k.b)+(k.lunas?" (LUNAS)":""),1)+'</div><div class="kf"><span>Untuk komplain, silahkan langsung ke Pak Tari</span><span style="font-weight:bold;text-decoration:underline;font-size:10pt">'+noS(k.no)+'</span></div></div>',pgs=[];
+ const R=(a,v,bd,lf)=>'<div class="kr"><span>'+a+'</span><span>:</span><span style="'+(bd?'font-weight:bold;':'')+(lf?'text-align:left':'')+'">'+v+'</span></div>',bln=tagBln(m,y).toUpperCase(),card=k=>'<div class="kt"><div class="kh">AIR BERSIH "TIRTO UTOMO" RW 04 - JUNREJO</div><div class="kb">'+R("Bulan Tagihan",'"'+bln+'"',1,1)+R("Nama Konsumen",esc(k.n),1,1)+R("Jumlah Meter Bulan Lalu",k.pa)+R("Jumlah Meter Bulan Ini",k.a)+R("Jumlah Meter",k.u)+'<div style="height:1mm"></div>'+R("Total Tagihan",rp(k.b)+(k.lunas?" (LUNAS)":""),1)+'</div><div class="kf"><span>'+ktr(bln)+'</span><span style="font-weight:bold;text-decoration:underline;font-size:10pt">'+noS(k.no)+'</span></div></div>',pgs=[];
  for(let s=0;s<cs.length;s+=10)pgs.push('<div class="pg">'+cs.slice(s,s+10).map(card).join("")+'</div>');
  return{cs,bln,h:pgs.join(""),msg:cs.length+" kartu siap cetak ("+Math.ceil(cs.length/10)+" lembar)"+(skip||none?". Dilewati: "+none+" belum dicatat"+(skip?", "+skip+" belum lengkap (meter bulan lalu atau tarif kosong)":""):"")}}
 async function doCards(){const r=await buildCards();if(!r)return;$("#prt").innerHTML=r.h;let st=$("#pg");if(!st){st=document.createElement("style");st.id="pg";document.head.appendChild(st)}st.textContent="@page{size:A4 portrait;margin:8mm}";$("#exi").textContent=r.msg+". Di layar cetak pilih A4 dan skala 100%.";setTimeout(()=>window.print(),150)}
@@ -791,7 +792,7 @@ VAL.forEach((v,k)=>{const bx=x+4+k*(bw+2);d.setLineWidth(k===2?.7:.3);d.roundedR
  t(LBL[k],bx+bw/2,y+32.9,6,0,GY,'center');t(v==null||v===''?'-':v,bx+bw/2,y+38.4,11,1,BK,'center')});
 d.setLineWidth(.7);d.roundedRect(x+4,y+42,W-8,7.8,1.6,1.6,'S');
 t(r.lunas?'LUNAS':'Total Tagihan',x+7,y+47.5,r.lunas?12:8.5,1,BK);t(r.fin==null?'-':rpE(r.fin),x+W-7,y+47.8,13,1,BK,'right');
-t('UNTUK KOMPLAIN, LANGSUNG KE PAK TARI',x+W/2,y+H-1.4,6,0,GY,'center');
+t(ktr(bln).toUpperCase(),x+W/2,y+H-1.4,6,0,GY,'center');
 d.setLineWidth(.5);d.roundedRect(x,y,W,H,2.2,2.2,'S');
 d.setTextColor(0,0,0)}
 async function pdfTable(){await libs();const T=await tbl(),[W,H]=pap();
@@ -827,7 +828,7 @@ async function cardList(){const m=+$("#pm").value,y=PYR(),pm=(m+11)%12,py=m===0?
   out.push({lunas:!!byAda(L,y,m,no),i,n:t,lalu:pa,ini:c?c.a:null,pk:u,fin:b,ok})});return out}
 async function pdfCards(){if(RM)throw new Error("Pilih Per bulan dulu untuk membuat kartu.");await libs();
  let L=await cardList();if($("#xsk").checked)L=L.filter(x=>x.ok);
- const m=+$("#pm").value,y=PYR(),bln=tagBln(m,y)+" (pakai "+B[m].slice(0,3)+")",[W,H]=pap(),rw=cRows(),n=rw*2,xo=(W-(2*SM(CWL)+GAP))/2,d=new jspdf.jsPDF("p","mm",[W,H]);
+ const m=+$("#pm").value,y=PYR(),bln=tagBln(m,y),[W,H]=pap(),rw=cRows(),n=rw*2,xo=(W-(2*SM(CWL)+GAP))/2,d=new jspdf.jsPDF("p","mm",[W,H]);
  L.forEach((r,j)=>{const k=j%n,rc=k>=rw;if(!k){if(j)d.addPage();cuts(d,xo,rw,Math.min(n,L.length-j))}card(d,bln,xo+(rc?SM(CWL)+GAP:0),6+(k%rw)*CH,CWL,r)});
  if(!L.length)d.text("Belum ada data",20,20);return["kartu-"+(B[m]+"-"+y).toLowerCase()+".pdf",d]}
 let PVW=null;
