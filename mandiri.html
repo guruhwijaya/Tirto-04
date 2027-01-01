@@ -503,7 +503,7 @@ $("klr").onclick=()=>{$("u").value=$("k").value="";location.reload()};
   BU.forEach(b=>{const y=((b.y-t*b.v)%1+1)%1,x=b.x+Math.sin(t*.7+b.p)*.02;cx.beginPath();cx.arc(x*W,(.15+y*.85)*H,b.r,0,7);cx.fillStyle="rgba(255,255,255,.14)";cx.fill();cx.strokeStyle="rgba(255,255,255,.4)";cx.lineWidth=1;cx.stroke()});
   DR.forEach(d=>drop(d.x*W+Math.sin(t*.6+d.p)*6,d.y*H+Math.sin(t*.9+d.p)*9,d.r,t,.9))}
  const vis=()=>!$("#login").classList.contains("hide")&&!document.hidden;
- function loop(ts){if(!vis()){raf=0;return}if(ts-last>33&&!document.querySelector(".ag")){draw(ts);last=ts}raf=requestAnimationFrame(loop)}
+ function loop(ts){if(!vis()){raf=0;return}if(ts-last>33&&!$("#s2").hidden&&!document.querySelector(".ag")){draw(ts);last=ts}raf=requestAnimationFrame(loop)}
  function go(){if(raf)return;rs();if(!W)return;if(rm){draw(2500);return}raf=requestAnimationFrame(loop)}
  new MutationObserver(go).observe($("#login"),{attributes:true,attributeFilter:["class"]});document.addEventListener("visibilitychange",()=>{if(vis())go()});addEventListener("resize",()=>{rs();if(rm&&vis())draw(2500)});go()})();
 function tick(){const d=new Date(),p=n=>String(n).padStart(2,"0");$("#ck b").textContent=p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());$("#ck span").textContent=d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
