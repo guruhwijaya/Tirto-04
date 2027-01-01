@@ -426,7 +426,7 @@ async function bpush(){for(let n=0;n<40;n++){const part=[];for(const k of jl("di
 async function lall(){const m=new Map();if(db){try{const s=db.transaction("r").objectStore("r"),[k,v]=await Promise.all([rq(s.getAllKeys()),rq(s.getAll())]);k.forEach((x,i)=>m.set(x,v[i]))}catch(e){}}else mem.forEach((v,k)=>m.set(k,v));return m}
 const fmtT=iso=>{const d=new Date(iso);if(isNaN(d))return"";const t=d.toTimeString().slice(0,5),a=new Date(),dd=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()),g=Math.round((dd(a)-dd(d))/864e5);return g===0?"hari ini "+t:g===1?"kemarin "+t:d.getDate()+" "+B[d.getMonth()].slice(0,3)+" "+t};
 let ERR={},SYTOP="";
-const lbl=k=>{const q=String(k).split("_");if(String(k).startsWith("_bayar_"))return"Lunas "+noRT(+q[2])+" · tagihan "+tagBln(+q[4],+q[3]);if(q.length===3&&/^\d+$/.test(q[0])&&B[+q[2]])return(N[+q[0]-1]||noRT(+q[0]))+" · "+B[+q[2]]+" "+q[1];return({_cust:"Perubahan data konsumen",_lock:"Kunci bulan",_cfg:"Batas pemakaian",_pin:"PIN",_rek:"QRIS"})[k]||k};
+const lbl=k=>{const q=String(k).split("_");if(String(k).startsWith("_bayar_"))return"Lunas "+noRT(+q[2])+" · pemakaian "+B[+q[4]]+" "+q[3];if(q.length===3&&/^\d+$/.test(q[0])&&B[+q[2]])return(N[+q[0]-1]||noRT(+q[0]))+" · "+B[+q[2]]+" "+q[1];return({_cust:"Perubahan data konsumen",_lock:"Kunci bulan",_cfg:"Batas pemakaian",_pin:"PIN",_rek:"QRIS"})[k]||k};
 const st=(t,k)=>{const e=$("#sy");if(!e)return;{const z=qSyx(t,k);t=z[0];k=z[1]}e.className="info sy "+(k||"run");e.innerHTML='<i class="sd"></i><span class="st"><span class="t"></span></span>';e.querySelector(".t").textContent=t;const lo=ls.g("lastok","");if(k!=="ok"&&k!=="run"&&lo){const s=document.createElement("small");s.className="sl";s.textContent="Terakhir berhasil: "+fmtT(lo);e.querySelector(".st").appendChild(s)}SYTOP=t;syd()};
 function syd(){const b=$("#syb"),pn=$("#syp");if(!b||!pn)return;const dk=jl("dirty"),dl=jl("pdel"),n=dk.length+dl.length;b.classList.toggle("hide",!n);if(!n){pn.classList.add("hide");pn.innerHTML="";return}b.textContent="Detail ("+n+")";if(pn.classList.contains("hide"))return;pn.innerHTML="";const h=document.createElement("h4");h.textContent=n+" data belum terkirim";pn.appendChild(h);const ul=document.createElement("ul"),rows=[...dl.map(k=>[k,"d"]),...dk.map(k=>[k,ERR[k]?"x":"p"])];rows.slice(0,30).forEach(([k,c])=>{const li=document.createElement("li");li.className=c;const i=document.createElement("i"),d=document.createElement("div"),sm=document.createElement("small");d.textContent=lbl(k);sm.textContent=c==="d"?"Hapus menunggu dikirim":c==="x"?"Gagal: "+ERR[k]:"Menunggu dikirim";d.appendChild(sm);li.append(i,d);ul.appendChild(li)});pn.appendChild(ul);if(rows.length>30){const m=document.createElement("div");m.className="mo";m.textContent="+"+(rows.length-30)+" lainnya";pn.appendChild(m)}}
 {const lo=ls.g("lastok","");if(lo)st("Terakhir tersinkron "+fmtT(lo),"run")}
@@ -570,7 +570,7 @@ async function album(){const tk=++AT,i=$("#an").value,g=$("#gr"),[lo,hi]=await y
  ALB={i,recs:recs.map(r=>r&&typeof r==="object"?r:null)};g.innerHTML="";
  const ty=now.getFullYear()===ay?now.getMonth():-1;
  for(let m=0;m<12;m++){const c=document.createElement("button"),r=ALB.recs[m];c.className="cell"+(r?"":" em")+(m===ty?" cur":"");
-  if(r){const im=document.createElement("img");im.alt=B[m];if(r.p)im.src=r.p;else im.classList.add("hide");const b=document.createElement("b");b.textContent=B[m]+" · "+r.a+(r.j?" · "+r.j:"")+(r.g?" 📍":"")+(r.mandiri?" · Mandiri":"");c.append(im,b);if(!r.p){const np=document.createElement("small");np.textContent="tanpa foto";c.appendChild(np)}c.onclick=()=>showBig(m,1)}
+  if(r){const im=document.createElement("img");im.alt=B[m];if(r.p)im.src=r.p;else im.classList.add("hide");const b=document.createElement("b");b.textContent="Pemakaian "+B[m]+" · "+r.a+(r.j?" · "+r.j:"")+(r.g?" 📍":"")+(r.mandiri?" · Mandiri":"");c.append(im,b);if(!r.p){const np=document.createElement("small");np.textContent="tanpa foto";c.appendChild(np)}c.onclick=()=>showBig(m,1)}
   else{const sp=document.createElement("span");sp.textContent=B[m];const sm=document.createElement("small");sm.textContent="belum ada";c.append(sp,sm)}
   if(m===ty){const nw=document.createElement("i");nw.className="nw";nw.textContent="Bulan ini";c.appendChild(nw)}
   g.appendChild(c)}}
@@ -582,7 +582,7 @@ async function showBig(m,first){const A=ALB;if(!A)return;const r=A.recs[m];if(!r
  if(tg1==null){const pv=await prevR(+i+1,ay,m),f1=r.tr!=null?{t:r.tr,m:r.mn}:tf(+i+1);if(tk!==BTK)return;
   if(pv==null)why="belum bisa dihitung (meter bulan lalu belum ada)";else if(r.a<pv)why="❌ meter lebih kecil dari bulan lalu ("+pv+")";else if(!f1)why="tarif belum diisi";else{u1=r.a-pv;tg1=bil(+i+1,u1,f1)}}
  const t=$("#bt");t.textContent="";const el=(c,x)=>{const d=document.createElement("div");d.className=c;if(x!=null)d.textContent=x;return d},row=(a,v)=>{const d=el("bl"),sp=document.createElement("span"),b=document.createElement("b");sp.textContent=a;if(v instanceof Node)b.appendChild(v);else b.textContent=v;d.append(sp,b);t.appendChild(d)};
- t.appendChild(el("ti",N[i]));t.appendChild(el("sb",B[m]+" "+ay));
+ t.appendChild(el("ti",N[i]));t.appendChild(el("sb","Pemakaian Bulan "+B[m]+" "+ay));
  row("Angka meter",String(r.a));row("Dicatat",(r.t||"-")+(r.j?" pukul "+r.j:""));row("Pencatat",r.mandiri?"Konsumen (mandiri)":"Petugas");
  if(tg1!=null){row("Pemakaian",u1+" m³");row("Tagihan",rp(tg1))}else row("Tagihan",why);
  if(r.g){const a=document.createElement("a");a.href="https://www.google.com/maps?q="+Number(r.g.la)+","+Number(r.g.lo);a.target="_blank";a.rel="noopener";a.textContent="Lihat lokasi ("+Number(r.g.la)+", "+Number(r.g.lo)+(r.g.ac?", ±"+Number(r.g.ac)+" m":"")+")";row("Lokasi",a)}else row("Lokasi","tidak tersimpan");
@@ -643,7 +643,7 @@ function closeBig(){const b=$("#big");if(b.style.display!=="flex")return;if(hist
 $("#bc").onclick=closeBig;
 async function ldel(k){mem.delete(k);if(db){try{await rq(db.transaction("r","readwrite").objectStore("r").delete(k))}catch(e){}}}
 $("#bd").onclick=async()=>{if(role!=="admin"||!cur)return;const b=$("#bd"),ck=cur.split("_");if(await isLocked(+ck[1],+ck[2])){b.textContent="Bulan ini dikunci";setTimeout(()=>{b.textContent="🗑 Hapus foto ini"},2500);return}if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Ketuk lagi untuk hapus";setTimeout(()=>{delete b.dataset.arm;b.textContent="🗑 Hapus foto ini"},4000);return}delete b.dataset.arm;b.textContent="🗑 Hapus foto ini";await del(cur);cur=null;closeBig();album()};
-$("#pm").value=now.getMonth();$("#pm").onchange=()=>{if(!PYM)$("#py").value=yearFor(+$("#pm").value);prog()};$("#ex2").onclick=()=>{$("#ex").onclick();$("#am3").textContent="Jika unduhan berhasil, file ada di folder Download. Kirim file itu ke admin."};
+$("#pm").value=now.getMonth();$("#pm").onchange=()=>{PMM=1;if(!PYM)$("#py").value=yearFor(+$("#pm").value);prog()};$("#ex2").onclick=()=>{$("#ex").onclick();$("#am3").textContent="Jika unduhan berhasil, file ada di folder Download. Kirim file itu ke admin."};
 let RM=false;
 let ORI=(()=>{try{return localStorage.getItem("tu_ori")==="p"?"p":"l"}catch(e){return"l"}})();
 $("#py").innerHTML="<option>"+now.getFullYear()+"</option>";$("#py").onchange=()=>{PYM=1;prog()};
@@ -663,7 +663,7 @@ async function tbl(){const L=await lall(),act=[];urutan(N).forEach(i=>{if(!DEL.h
    const ok=c&&u!=null&&u>=0&&f,raw=ok?BEBAN+u*f.t:null,fin=ok?(c.tg!=null?c.tg:bil(no,u,f)):null;if(fin!=null){tg+=fin;tr2+=raw}
    meta.push({red:!!(f&&f.m===50000),min:fin!=null&&fin>raw});
    return[noS(no),N[i],pa,c?c.a:"",u===null?"":u,ok?BEBAN:"",raw==null?"":raw,fin==null?"":fin,c?(u!==null&&u<0?"Periksa":(!f?"Tarif kosong":(pa===""?"Meter lalu kosong":""))):"Belum dicatat",c?(c.t||"")+(c.j?" "+c.j:""):""]});
-  return{title:"Rekap Meter Air - "+B[m]+" "+y,hdr:["LEMBAR BACA METER",'AIR BERSIH "TIRTO UTOMO" - JUNREJO - RW.04',"TAGIHAN BULAN : "+(B[m]+" "+y).toUpperCase()],head:["NO","NAMA KONSUMEN","Meter Bulan lalu","Meter Bulan Ini","Jumlah Pemakaian","Beban","Total Tagihan","Total <10K = 10K","Ket","Dicatat"],rows,meta,foot:["","TOTAL","","",tot,"",tr2,tg,"",""],cut:2,money:[5,6,7],land:false,sum:"Dicatat "+done+" dari "+act.length+" konsumen · Total pemakaian "+tot+" m3 · Total tagihan "+rp(tg),file:"rekap-meter-"+y+"-"+String(m+1).padStart(2,"0")}}
+  return{title:"Rekap Meter Air - "+B[m]+" "+y,hdr:["LEMBAR BACA METER",'AIR BERSIH "TIRTO UTOMO" - JUNREJO - RW.04',"PEMAKAIAN BULAN : "+(B[m]+" "+y).toUpperCase()],head:["NO","NAMA KONSUMEN","Meter Bulan lalu","Meter Bulan Ini","Jumlah Pemakaian","Beban","Total Tagihan","Total <10K = 10K","Ket","Dicatat"],rows,meta,foot:["","TOTAL","","",tot,"",tr2,tg,"",""],cut:2,money:[5,6,7],land:false,sum:"Dicatat "+done+" dari "+act.length+" konsumen · Total pemakaian "+tot+" m3 · Total tagihan "+rp(tg),file:"rekap-meter-"+y+"-"+String(m+1).padStart(2,"0")}}
  const y=+$("#py").value,m0=y===2026?5:0;let done=0;
  const rows=act.map(i=>{const r=[noS(i+1),N[i]];let c=0;for(let m=m0;m<12;m++){const o=g(i,y,m);if(o)c++;r.push(o?o.a:"")}if(c)done++;return r});
  return{title:"REKAP METER AIR - TAHUN "+y,head:["NO","NAMA KONSUMEN",...B.slice(m0).map(x=>x.toUpperCase())],rows,land:ORI==="l",eq:1,sum:done+" dari "+act.length+" konsumen punya catatan (angka meter per bulan)",file:"rekap-meter-"+y}}
@@ -712,15 +712,18 @@ function mkXlsx(T){
   ["xl/styles.xml",styles],
   ["xl/worksheets/sheet1.xml",sheet]])}
 async function doXlsx(){const T=await tbl(),u=URL.createObjectURL(mkXlsx(T)),a=document.createElement("a");a.href=u;a.download=T.file+".xlsx";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$("#exi").textContent="File "+T.file+".xlsx diunduh. Buka dengan Excel atau Google Sheets."}
-const ktr=b=>"Pencatatan Meter Bulan "+B[(B.findIndex(n=>n.toUpperCase()===String(b).split(" ")[0].toUpperCase())+11)%12]+" Akhir";
+const bbr=b=>{const [n,y]=String(b).split(" "),i=B.findIndex(x=>x.toUpperCase()===n.toUpperCase());return B[(i+1)%12].toUpperCase()+" "+(i===11?+y+1:+y)};
+const pkc=b=>{const n=String(b).split(" ")[0];return"Pemakaian Bulan "+n.charAt(0)+n.slice(1).toLowerCase()};
+const ktr=b=>{const [n,y]=String(b).split(" "),i=B.findIndex(x=>x.toUpperCase()===n.toUpperCase());return"Pembayaran tgl "+JD.ts+"–"+JD.te+" "+B[(i+1)%12]+" "+(i===11?+y+1:+y)};
 function drawCard(x,S,ox,oy,w,h,k,bln,rp){const mm=v=>v*S,pt=v=>v*0.3528*S,ff="Calibri,Carlito,Arial,sans-serif",bw=0.53,F=(z,b)=>{x.font=(b?"bold ":"")+Math.round(pt(z)*10)/10+"px "+ff};
  x.fillStyle=x.strokeStyle="#000";x.lineWidth=mm(bw);x.strokeRect(mm(ox+bw/2),mm(oy+bw/2),mm(w-bw),mm(h-bw));
  const hh=4.4+9.5*0.3528*1.2,hy=oy+bw+hh;x.textBaseline="middle";x.textAlign="center";F(9.5,1);x.fillText('AIR BERSIH "TIRTO UTOMO" RW 04 - JUNREJO',mm(ox+w/2),mm(oy+bw+hh/2));x.fillRect(mm(ox+bw),mm(hy),mm(w-2*bw),mm(bw));
  const fh=3+8.5*0.3528*1.2,fy=oy+h-bw-fh,fc=mm(fy+fh/2);x.textAlign="left";F(8.5,0);x.fillText(ktr(bln),mm(ox+bw+2),fc);
  x.textAlign="right";F(10,1);const no=noS(k.no),nx=mm(ox+w-bw-2),tw=x.measureText(no).width;x.fillText(no,nx,fc);x.fillRect(nx-tw,fc+pt(10)*0.55,tw,Math.max(1,S*0.2));
- const lh=9*0.3528*1.35,y0=hy+bw+1,g=(fy-y0-(6*lh+1))/8,lx=ox+bw+2,vr=ox+w-bw-2,vl=lx+43,
-  rows=[["Bulan Tagihan",'"'+bln+'"',1,1],["Nama Konsumen",k.n,1,1],["Jumlah Meter Bulan Lalu",k.pa],["Jumlah Meter Bulan Ini",k.a],["Jumlah Meter",k.u],null,["Total Tagihan",rp(k.b)+(k.lunas?" (LUNAS)":""),1]];
- let cy=y0+g;rows.forEach(r=>{if(!r){cy+=1+g;return}const my=mm(cy+lh/2);x.textBaseline="middle";x.textAlign="left";F(9,0);x.fillText(r[0],mm(lx),my);x.fillText(":",mm(lx+39),my);
+ const lh=9*0.3528*1.35,y0=hy+bw+1,g=(fy-y0-(7*lh+1))/9,lx=ox+bw+2,vr=ox+w-bw-2,vl=lx+43,
+  rows=[["Tagihan Bulan",'"'+bbr(bln)+'"',1,1],["",pkc(bln),0,1,1],["Nama Konsumen",k.n,1,1],["Jumlah Meter Bulan Lalu",k.pa],["Jumlah Meter Bulan Ini",k.a],["Jumlah Meter",k.u],null,["Total Tagihan",rp(k.b)+(k.lunas?" (LUNAS)":""),1]];
+ let cy=y0+g;rows.forEach(r=>{if(!r){cy+=1+g;return}const my=mm(cy+lh/2);x.textBaseline="middle";x.textAlign="left";F(9,0);if(r[0]){x.fillText(r[0],mm(lx),my);x.fillText(":",mm(lx+39),my)}
+  if(r[4]){F(9,1);const c0=mm(vl)+x.measureText('"'+bbr(bln)+'"').width/2;F(7,0);x.textAlign="center";x.fillText(r[1],c0,my);cy+=lh+g;return}
   let z=9;F(z,r[2]);const v=String(r[1]),mw=mm(vr-vl);while(z>5.5&&x.measureText(v).width>mw){z-=.25;F(z,r[2])}
   if(r[3]){x.textAlign="left";x.fillText(v,mm(vl),my)}else{x.textAlign="right";x.fillText(v,mm(vr),my)}cy+=lh+g})}
 function cardPages(cs,bln,rp){const S=8,PW=210,PH=297,pad=8,gap=10,cw=(PW-2*pad-gap)/2,pgs=[];
@@ -752,7 +755,7 @@ async function buildCards(){const ex=$("#exi");if(RM){ex.textContent="Pilih Per 
  const L=await lall(),m=+$("#pm").value,y=PYR(),pm=(m+11)%12,py=m===0?y-1:y,g=(i,yy,mm)=>{const r=L.get(key(i+1,yy,mm));return r&&typeof r==="object"?r:null},cs=[];let skip=0,none=0;
  urutan(N).forEach(i=>{const t=N[i],no=i+1;if(DEL.has(no))return;const c=g(i,y,m);if(!c){none++;return}const p=g(i,py,pm),pa=p?p.a:(CU.base&&CU.base[no]!=null?CU.base[no]:null),f=c.tr!=null?{t:c.tr,m:c.mn}:tf(no);if(pa==null||c.a<pa||!f){skip++;return}const u=c.a-pa,b=c.tg!=null?c.tg:bil(no,u,f);cs.push({lunas:!!byAda(L,y,m,no),no,n:t,pa,a:c.a,u,t:f.t,b,mn:b===f.m&&BEBAN+u*f.t<f.m?f.m:0,d:c.t||""})});
  if(!cs.length){ex.textContent="Belum ada catatan lengkap untuk "+B[m]+" "+y+", jadi belum ada kartu yang bisa dibuat.";return null}
- const R=(a,v,bd,lf)=>'<div class="kr"><span>'+a+'</span><span>:</span><span style="'+(bd?'font-weight:bold;':'')+(lf?'text-align:left':'')+'">'+v+'</span></div>',bln=tagBln(m,y).toUpperCase(),card=k=>'<div class="kt"><div class="kh">AIR BERSIH "TIRTO UTOMO" RW 04 - JUNREJO</div><div class="kb">'+R("Bulan Tagihan",'"'+bln+'"',1,1)+R("Nama Konsumen",esc(k.n),1,1)+R("Jumlah Meter Bulan Lalu",k.pa)+R("Jumlah Meter Bulan Ini",k.a)+R("Jumlah Meter",k.u)+'<div style="height:1mm"></div>'+R("Total Tagihan",rp(k.b)+(k.lunas?" (LUNAS)":""),1)+'</div><div class="kf"><span>'+ktr(bln)+'</span><span style="font-weight:bold;text-decoration:underline;font-size:10pt">'+noS(k.no)+'</span></div></div>',pgs=[];
+ const R=(a,v,bd,lf)=>'<div class="kr"><span>'+a+'</span><span>:</span><span style="'+(bd?'font-weight:bold;':'')+(lf?'text-align:left':'')+'">'+v+'</span></div>',bln=(B[m]+" "+y).toUpperCase(),card=k=>'<div class="kt"><div class="kh">AIR BERSIH "TIRTO UTOMO" RW 04 - JUNREJO</div><div class="kb">'+R("Tagihan Bulan",'"'+bbr(bln)+'"',1,1)+'<div style="text-align:center;font-size:.8em">'+pkc(bln)+'</div>'+R("Nama Konsumen",esc(k.n),1,1)+R("Jumlah Meter Bulan Lalu",k.pa)+R("Jumlah Meter Bulan Ini",k.a)+R("Jumlah Meter",k.u)+'<div style="height:1mm"></div>'+R("Total Tagihan",rp(k.b)+(k.lunas?" (LUNAS)":""),1)+'</div><div class="kf"><span>'+ktr(bln)+'</span><span style="font-weight:bold;text-decoration:underline;font-size:10pt">'+noS(k.no)+'</span></div></div>',pgs=[];
  for(let s=0;s<cs.length;s+=10)pgs.push('<div class="pg">'+cs.slice(s,s+10).map(card).join("")+'</div>');
  return{cs,bln,h:pgs.join(""),msg:cs.length+" kartu siap cetak ("+Math.ceil(cs.length/10)+" lembar)"+(skip||none?". Dilewati: "+none+" belum dicatat"+(skip?", "+skip+" belum lengkap (meter bulan lalu atau tarif kosong)":""):"")}}
 async function doCards(){const r=await buildCards();if(!r)return;$("#prt").innerHTML=r.h;let st=$("#pg");if(!st){st=document.createElement("style");st.id="pg";document.head.appendChild(st)}st.textContent="@page{size:A4 portrait;margin:8mm}";$("#exi").textContent=r.msg+". Di layar cetak pilih A4 dan skala 100%.";setTimeout(()=>window.print(),150)}
@@ -784,9 +787,10 @@ d.setDrawColor(0,0,0);d.setFillColor(25,25,25);d.roundedRect(x,y,W,10.5,2.2,2.2,
 d.circle(x+6,y+6.1,2.1,'F');d.triangle(x+6,y+1.8,x+4.05,y+5.3,x+7.95,y+5.3,'F');
 t('AIR BERSIH "TIRTO UTOMO"',x+11,y+5.1,9.5,1,[255,255,255]);t('RW 04 - JUNREJO',x+11,y+8.6,7,0,[215,215,215]);
 d.roundedRect(x+W-20,y+2.3,17,5.9,2.9,2.9,'F');t(noS(r.i+1),x+W-11.5,y+6.4,8.5,1,BK,'center');d.setFillColor(0,0,0);
-t('Bulan Tagihan',x+4,y+14.4,7.5,0,GY);t(bln,x+W-4,y+14.5,10,1,BK,'right');
-d.setLineWidth(.2);d.line(x+3,y+17,x+W-3,y+17);
-const nm=String(r.n==null?'':r.n);t('Nama Konsumen',x+4,y+20.4,6.5,0,GY);t(nm,x+4,y+26.4,fit(nm,W-8,12.5,1),1,BK);
+t('Tagihan Bulan',x+4,y+13.6,7,0,GY);d.setFont('helvetica','bold');d.setFontSize(10);const w1=d.getTextWidth(bbr(bln));d.setFont('helvetica','normal');d.setFontSize(6.5);const cx=x+W-4-Math.max(w1,d.getTextWidth(pkc(bln)))/2;t(bbr(bln),cx,y+14.1,10,1,BK,'center');
+t(pkc(bln),cx,y+17.4,6.5,0,GY,'center');
+d.setLineWidth(.2);d.line(x+3,y+18.5,x+W-3,y+18.5);
+const nm=String(r.n==null?'':r.n);t('Nama Konsumen',x+4,y+21.4,6.5,0,GY);t(nm,x+4,y+27,fit(nm,W-8,12.5,1),1,BK);
 const bw=(W-12)/3,LBL=['Meter Bulan Lalu','Meter Bulan Ini','Jumlah Meter'],VAL=[r.lalu,r.ini,r.pk];
 VAL.forEach((v,k)=>{const bx=x+4+k*(bw+2);d.setLineWidth(k===2?.7:.3);d.roundedRect(bx,y+29.3,bw,11,1.5,1.5,'S');
  t(LBL[k],bx+bw/2,y+32.9,6,0,GY,'center');t(v==null||v===''?'-':v,bx+bw/2,y+38.4,11,1,BK,'center')});
@@ -828,7 +832,7 @@ async function cardList(){const m=+$("#pm").value,y=PYR(),pm=(m+11)%12,py=m===0?
   out.push({lunas:!!byAda(L,y,m,no),i,n:t,lalu:pa,ini:c?c.a:null,pk:u,fin:b,ok})});return out}
 async function pdfCards(){if(RM)throw new Error("Pilih Per bulan dulu untuk membuat kartu.");await libs();
  let L=await cardList();if($("#xsk").checked)L=L.filter(x=>x.ok);
- const m=+$("#pm").value,y=PYR(),bln=tagBln(m,y),[W,H]=pap(),rw=cRows(),n=rw*2,xo=(W-(2*SM(CWL)+GAP))/2,d=new jspdf.jsPDF("p","mm",[W,H]);
+ const m=+$("#pm").value,y=PYR(),bln=(B[m]+" "+y).toUpperCase(),[W,H]=pap(),rw=cRows(),n=rw*2,xo=(W-(2*SM(CWL)+GAP))/2,d=new jspdf.jsPDF("p","mm",[W,H]);
  L.forEach((r,j)=>{const k=j%n,rc=k>=rw;if(!k){if(j)d.addPage();cuts(d,xo,rw,Math.min(n,L.length-j))}card(d,bln,xo+(rc?SM(CWL)+GAP:0),6+(k%rw)*CH,CWL,r)});
  if(!L.length)d.text("Belum ada data",20,20);return["kartu-"+(B[m]+"-"+y).toLowerCase()+".pdf",d]}
 let PVW=null;
@@ -853,7 +857,7 @@ $("#pvs").onclick=async()=>{if(!PVW)return;const f=new File([PVW.blob],PVW.name,
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:PVW.name});return}catch(e){if(e&&e.name==="AbortError")return}}
  dlFile(f);toast("Fitur kirim tidak ada, file diunduh. Kirim lewat WhatsApp > klip > Dokumen.")};
 })();
-const pr=(i,t)=>({s:t.toLowerCase(),h:'<button class="pr" data-i="'+i+'">'+esc(t)+'</button>'});let FL={ok:[],u:[]},PYM=0,PGT=0;const PYR=()=>+$("#py").value;
+const pr=(i,t)=>({s:t.toLowerCase(),h:'<button class="pr" data-i="'+i+'">'+esc(t)+'</button>'});let FL={ok:[],u:[]},PYM=0,PMM=0,PGT=0;const PYR=()=>+$("#py").value;
 let SH={ok:10,u:10},LK={ok:[],u:[]},FLT="all";
 const MI=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 const prY=(i,t,cells,b)=>({s:t.toLowerCase(),b:b,h:'<button class="pr" data-i="'+i+'">'+esc(t)+'<span class="ym">'+cells.map((c,k)=>"<span><small>"+MI[k]+"</small>"+c+"</span>").join("")+"</span></button>"});
@@ -878,14 +882,14 @@ async function rekap(){const y=+$("#py").value,L=await lall();let h=[],n=0,tot=0
  $("#pt").textContent="Tahun "+y+": "+n+" dari "+tot+" konsumen sudah ada catatan. Tiap kotak = 1 bulan: ✅ normal, ❌ minus, ⛔ di atas "+MAXU+" m³, ⬜ kosong.";LK.ok=h;LK.u=[];drawPu();$("#lk").classList.add("hide");$("#lks").textContent=""}
 const bar=p=>{$("#pbi").style.width=Math.round(p*100)+"%"};
 async function pyfill(){const [lo,hi]=await yrs(),e=$("#py"),v=+e.value||now.getFullYear();if(e.options.length!==hi-lo+1||+e.options[0].value!==lo){e.innerHTML=Array.from({length:hi-lo+1},(_,k)=>"<option>"+(lo+k)+"</option>").join("")}e.value=Math.min(hi,Math.max(lo,v))}
-async function prog(){const tk=++PGT;$("#tv").innerHTML="";$("#kv").innerHTML="";await pyfill();if(tk!==PGT)return;if(RM)return rekap();const m=+$("#pm").value,y=PYR(),L=await lall();if(tk!==PGT)return;
+async function prog(){const tk=++PGT;$("#tv").innerHTML="";$("#kv").innerHTML="";await pyfill();if(tk!==PGT)return;if(!PMM&&!PYM){const t=new Date(),bm=t.getDate()<jdKini().cs?(t.getMonth()+11)%12:t.getMonth();$("#pm").value=bm;$("#py").value=yearFor(bm)}if(RM)return rekap();const m=+$("#pm").value,y=PYR(),L=await lall();if(tk!==PGT)return;
  const g=(i,yy,mm)=>{const r=L.get(key(i+1,yy,mm));return r&&typeof r==="object"?r:null},pm=(m+11)%12,py=m===0?y-1:y;let d=0,u=[],ok=[],tot=0,tg=0,bad=0,act=0;
  for(const i of urutan(N)){if(DEL.has(i+1))continue;act++;const no=i+1,c=g(i,y,m);
   if(!c){u.push(pr(i,noRT(no)+". "+N[i]));continue}
   d++;const p=g(i,py,pm),pa=p?p.a:(CU.base[no]!=null?CU.base[no]:""),f=c.tr!=null?{t:c.tr,m:c.mn}:tf(no);let x=0,ic="✅";const us=pa===""?null:c.a-pa;
   if(us!=null&&us<0){x=1;ic="❌"}else{if(us!=null&&us>MAXU){x=1;ic="⛔"}if(us==null||!f){if(!x){x=1;ic="⚠"}}else{tot+=us;tg+=c.tg!=null?c.tg:bil(no,us,f)}}
   if(x)bad++;ok.push(Object.assign(pr(i,ic+" "+noRT(no)+". "+N[i]+" · meter "+c.a),{b:x}))}
- $("#pt").textContent="Sudah dicatat "+d+" dari "+act+" konsumen ("+B[m]+" "+y+")"+(d===act?". Semua selesai.":".");bar(act?d/act:0);
+ $("#pt").textContent="Sudah dicatat "+d+" dari "+act+" konsumen (Pemakaian Bulan "+B[m]+" "+y+", dibayar tgl "+JD.ts+"–"+JD.te+" "+tagBln(m,y)+")"+(d===act?". Semua selesai.":".");bar(act?d/act:0);
  $("#pk").innerHTML='<div>Pemakaian<b>'+tot+' m³</b></div><div>Tagihan<b>'+esc(rp(tg))+'</b></div><div class="'+(bad?"bd":"")+'">Perlu dicek<b>'+bad+'</b></div>';
  LK.ok=ok;LK.u=u;SH.ok=SH.u=10;drawPu();lkui(m,y,d===act)}
 async function doneSet(m,y0){const y=y0||yearFor(m),s=new Set();let ks=[];if(db){try{ks=await rq(db.transaction("r").objectStore("r").getAllKeys())}catch(e){}}else ks=[...mem.keys()];ks.forEach(k=>{const q=String(k).split("_");if(+q[1]===y&&+q[2]===m)s.add(+q[0])});return s}
@@ -1024,11 +1028,11 @@ function byGambar(){const q=$("#byq").value.trim().toLowerCase(),rt=$("#byr").va
  S.slice(BY.hal*8,BY.hal*8+8).forEach(x=>{const d=E("div");d.style.cssText="background:var(--card);border:2px solid "+(x.lunas?"#15803d":"#7a9fcf")+";border-radius:10px;padding:6px 10px;margin-bottom:6px";
   const hd=E("div");hd.style.cssText="display:flex;justify-content:space-between;gap:8px;cursor:pointer";hd.append(E("b","",x.n+" ("+noS(x.no)+")"),E("span","",rp(x.b)+(x.lunas?" ✅":" ⏳")));hd.onclick=()=>{BY.buka=BY.buka===x.no?0:x.no;byGambar()};d.append(hd);
   if(BY.buka===x.no){const k=byKey(BY.y,BY.m,x.no),row=E("div","row");row.style.marginTop="8px";
-   d.append(E("p","info","Tagihan "+tagBln(BY.m,BY.y)+" · pemakaian "+B[BY.m]+" "+BY.y));
+   d.append(E("p","info","Pemakaian Bulan "+B[BY.m]+" "+BY.y+" · dibayar "+tagBln(BY.m,BY.y)));
    if(x.lunas){d.append(E("p","info","✅ LUNAS. Dibayar "+byTg(x.lunas.t)+" via "+x.lunas.c));
     row.append(btn("Batalkan lunas",async()=>{if(role!=="admin"||!confirm("Batalkan lunas "+x.n+"?"))return;await put(k,{lunas:0,at:new Date().toISOString()});byMuat()}))}
    else{const c=E("select"),t=E("input");["QRIS","Tunai"].forEach(v=>c.append(E("option","",v)));c.setAttribute("aria-label","Cara bayar");t.type="date";t.value=byIso();t.setAttribute("aria-label","Tanggal uang diterima");const r2=E("div","row");r2.style.marginTop="8px";r2.append(c,t);d.append(r2);
-    row.append(btn("Tandai lunas",async()=>{if(role!=="admin")return;await put(k,{lunas:1,c:c.value,t:t.value||byIso(),at:new Date().toISOString()});BY.buka=0;toast("Lunas: "+x.n+" · tagihan "+tagBln(BY.m,BY.y));byMuat()}))}
+    row.append(btn("Tandai lunas",async()=>{if(role!=="admin")return;await put(k,{lunas:1,c:c.value,t:t.value||byIso(),at:new Date().toISOString()});BY.buka=0;toast("Lunas: "+x.n+" · Pemakaian Bulan "+B[BY.m]+" "+BY.y);byMuat()}))}
    d.append(row)}
   box.append(d)});
  if(!S.length)box.append(E("p","info",BY.L.length?"Tidak ada yang cocok.":"Belum ada tagihan lengkap untuk bulan ini."));
