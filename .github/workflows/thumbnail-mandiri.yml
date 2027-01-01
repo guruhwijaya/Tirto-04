@@ -1,0 +1,36 @@
+name: Thumbnail Catat Mandiri
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  push:
+    branches: [main]
+    paths: [mandiri.html, .github/thumbnail_mandiri.py, .github/workflows/thumbnail-mandiri.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: thumbnail-mandiri
+  cancel-in-progress: true
+jobs:
+  thumbnail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.63.0 pillow
+      - name: Buat gambar
+        run: |
+          mkdir -p /tmp/pub
+          OUT=/tmp/pub/mandiri-og.jpg CHROMIUM="$(which google-chrome)" python .github/thumbnail_mandiri.py
+      - name: Terbitkan ke branch thumbnail-mandiri
+        run: |
+          cd /tmp/pub
+          git init -q -b thumbnail-mandiri
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mandiri-og.jpg
+          git commit -q -m "Thumbnail mandiri"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" thumbnail-mandiri
