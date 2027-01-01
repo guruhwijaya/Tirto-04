@@ -260,8 +260,11 @@ async function lookup(){
   if(!sel||!ready)return;
   const me=++seq,no=sel,m=+$("#bl").value,y=+$("#th").value,pm=(m+11)%12,py=m===0?y-1:y;
   status("");loading();track("cek",{no,y,m});
-  const bln=B[(m+1)%12]+" "+(m===11?y+1:y),blank=(note,x)=>{render(Object.assign({no,nama:N[no-1],bln,pa:"-",a:"-",u:"-",tot:null,f:null,t:""},x||{}),note);status("")};
+  let bln="";const blank=(note,x)=>{render(Object.assign({no,nama:N[no-1],bln,pa:"-",a:"-",u:"-",tot:null,f:null,t:""},x||{}),note);status("")};
   try{
+    const cf=await gget("_cfg").catch(()=>null);if(me!==seq)return;
+    if(cf&&typeof cf==="object"){MD.tl=cf.tl===1?1:0;if(cf.ts>=1&&cf.ts<=31)MD.ts=cf.ts;if(cf.te>=1&&cf.te<=31)MD.te=cf.te}
+    bln=MD.tl?B[m]+" "+y:B[(m+1)%12]+" "+(m===11?y+1:y);
     if(REQUIRE_LOCK){
       if(LOCK===null||Date.now()-LOCK.t>3e5){const l=await gget("_lock");LOCK={t:Date.now(),v:l&&typeof l==="object"?l:{}}}
       if(me!==seq)return;
@@ -286,7 +289,8 @@ async function lookup(){
 }
 
 /* --- kartu tagihan --- */
-const ktr=b=>"Pencatatan Meter Bulan "+B[(B.findIndex(n=>n.toUpperCase()===String(b).split(" ")[0].toUpperCase())+11)%12]+" Akhir";
+const MD={tl:0,ts:1,te:20};
+const ktr=b=>MD.tl?"Mau komplain, silahkan ke Pak Tari":"Pembayaran tgl "+MD.ts+"–"+MD.te+" "+b;
 
 function render(k,note){
   const o=$("#out");o.classList.remove("hide");o.textContent="";
