@@ -321,7 +321,7 @@ g.addEventListener("contextmenu",function(e){e.preventDefault()})})()</script>
   <div class="row"><input id="jc1" type="number" inputmode="numeric" min="1" max="31" placeholder="Catat dari"><input id="jc2" type="number" inputmode="numeric" min="1" max="31" placeholder="Catat sampai"></div>
   <div class="row" style="margin-top:8px"><input id="jt1" type="number" inputmode="numeric" min="1" max="31" placeholder="Tagih dari"><input id="jt2" type="number" inputmode="numeric" min="1" max="31" placeholder="Tagih sampai"></div>
   <label>Bulan yang dicatat petugas (jika dipilih, pencatatan terbuka tanpa batas tanggal. Otomatis: ikut jadwal)</label><select id="jbl"></select>
-  <label>Nama bulan tagihan (tekan Simpan jadwal)</label><select id="jmd"><option value="0">MODE RESMI: Tagihan = Pemakaian Bulan Sebelumnya</option><option value="1">MODE TEWUR: Bulan Catat = Bulan Tagihan</option></select>
+  <label>Nama bulan tagihan (tekan Simpan jadwal)</label><select id="jmd"><option value="0">Mode Saya: tagihan = pemakaian bulan sebelumnya</option><option value="1">Mode Telat: catat Juli = tagihan Juli</option></select>
   <label>Tahun (hanya berlaku jika bulan dipilih)</label><select id="jth"><option value="0">Otomatis</option><option>2026</option><option>2027</option><option>2028</option></select>
   <div class="row" style="margin-top:8px"><button class="btn p" id="jds">Simpan jadwal</button><button class="btn" id="jics">Unduh pengingat HP</button></div>
   <p class="info" id="jdi">Pengingat muncul di halaman Catat sesuai tanggal. Tombol kedua membuat pengingat berulang di kalender HP.</p>
@@ -1234,7 +1234,12 @@ $("#fbsv").onclick=async()=>{const k=$("#fbk").value.trim(),p=$("#fbp").value.tr
  try{await fbCall(":runQuery",{structuredQuery:{from:[{collectionId:"r"}],limit:1}});await put("_fbcfg",c);FBS.e="";FBS.t=new Date().toISOString();fbUI();toast("Firebase tersambung. Ketuk Salin semua data untuk mengisi awal.")}catch(x){FBS.e=String(x&&x.message||x);fbUI()}};
 $("#fbal").onclick=async()=>{const e=$("#fbs");if(!FBC()){e.className="info err";e.textContent="Isi apiKey dan projectId, lalu Simpan & tes dulu.";return}
  e.className="info";e.textContent="Menyalin semua data ke Firebase...";const m=await lall(),q=fbQ();m.forEach((v,k)=>{if(!FBSKIP(k))q[k]=1});fbQS(q);while(fbBusy)await new Promise(r=>setTimeout(r,300));await fbRun(false);fbUI();if(!FBS.e)toast("Selesai menyalin ke Firebase")};
-const _s=ls.g("sesi2","");if(_s==="petugas")enter(_s); /* admin wajib PIN tiap aplikasi dibuka */
+const _s=ls.g("sesi2","");
+/* admin tetap masuk hanya saat muat ulang (maks. 15 detik); keluar aplikasi lalu buka lagi = PIN lagi */
+const admCap=()=>{try{if(role==="admin")sessionStorage.setItem("adm",Date.now());else sessionStorage.removeItem("adm")}catch(e){}};
+let _a=0,_r=false;try{_a=+sessionStorage.getItem("adm")||0;_r=performance.getEntriesByType("navigation")[0].type==="reload"}catch(e){}
+if(_s==="petugas")enter(_s);else if(_s==="admin"&&_r&&Date.now()-_a<15000)enter(_s);
+setInterval(()=>{if(!document.hidden)admCap()},2000);addEventListener("pagehide",admCap);
 </script><script>
 let DEVS=null;
 const merek=m=>/^(SM|GT)-/.test(m)?"Samsung ":/^RMX/.test(m)?"Realme ":/^CPH/.test(m)?"OPPO ":/^V\d{4}/.test(m)?"vivo ":"";
