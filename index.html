@@ -705,7 +705,7 @@ async function tbl(){const L=await lall(),act=[];urutan(N).forEach(i=>{if(!DEL.h
   const rows=act.map(i=>{const no=i+1,c=g(i,y,m),p=g(i,py,pm),pa=p?p.a:(CU.base[no]!=null?CU.base[no]:"");if(c)done++;const u=c&&pa!==""?c.a-pa:null,f=c&&c.tr!=null?{t:c.tr,m:c.mn}:tf(no);if(u>0)tot+=u;
    const ok=c&&u!=null&&u>=0&&f,raw=ok?BEBAN+u*f.t:null,fin=ok?(c.tg!=null?c.tg:bil(no,u,f)):null;if(fin!=null){tg+=fin;tr2+=raw}
    meta.push({red:!!(f&&f.m===50000),min:fin!=null&&fin>raw});
-   return[noS(no),N[i],pa,c?c.a:"",u===null?"":u,ok?BEBAN:"",raw==null?"":raw,fin==null?"":fin,c?(u!==null&&u<0?"Periksa":(!f?"Tarif kosong":(pa===""?"Meter lalu kosong":""))):"Belum dicatat",c?(c.t||"")+(c.j?" "+c.j:""):""]});
+   return[noS(no),N[i],pa,c?c.a:"",u===null?"":u,ok?BEBAN:"",raw==null?"":raw,fin==null?"":fin,c?(u!==null&&u<0?"MINUS":u!==null&&u>MAXU?"LEWAT BATAS":(!f?"Tarif kosong":(pa===""?"Meter lalu kosong":""))):"Belum dicatat",c?(c.t||"")+(c.j?" "+c.j:""):""]});
   return{title:"Rekap Meter Air - "+B[m]+" "+y,hdr:["LEMBAR BACA METER",'AIR BERSIH "TIRTO UTOMO" - JUNREJO - RW.04',"TAGIHAN BULAN : "+tagBln(m,y).toUpperCase(),JD.tl?"":"Pemakaian Bulan "+B[m]+" "+y],head:["NO","NAMA KONSUMEN","Meter Bulan lalu","Meter Bulan Ini","Jumlah Pemakaian","Beban","Total Tagihan","Total <10K = 10K","Ket","Dicatat"],rows,meta,foot:["","TOTAL","","",tot,"",tr2,tg,"",""],cut:2,money:[5,6,7],land:false,sum:"Dicatat "+done+" dari "+act.length+" konsumen · Total pemakaian "+tot+" m3 · Total tagihan "+rp(tg),file:"rekap-meter-"+y+"-"+String(m+1).padStart(2,"0")}}
  const y=+$("#py").value,m0=y===2026?5:0;let done=0;
  const rows=act.map(i=>{const r=[noS(i+1),N[i]];let c=0;for(let m=m0;m<12;m++){const o=g(i,y,m);if(o)c++;r.push(o?o.a:"")}if(c)done++;return r});
