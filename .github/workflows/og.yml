@@ -1,19 +1,14 @@
-name: Thumbnail bulanan
+name: Pratinjau link bulanan
 on:
   schedule:
-    - cron: "5 17 * * *"   # 00.05 WIB, tiap hari (commit hanya saat ganti bulan)
-  push:
-    branches: [main]
-    paths:
-      - mandiri.html
-      - buat_og.py
-      - .github/workflows/og.yml
+    - cron: "5 17 * * *"   # 00.05 WIB setiap hari
   workflow_dispatch:
+  push:
+    paths: ["buat_og.py", ".github/workflows/og.yml"]
 permissions:
   contents: write
   pages: write
-concurrency:
-  group: og-mandiri
+concurrency: og
 jobs:
   og:
     runs-on: ubuntu-latest
@@ -22,16 +17,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pillow==11.0.0
-      - run: python3 buat_og.py
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git add -A -- mandiri.html 'og-*.jpg'
-          git diff --cached --quiet && exit 0
+      - run: |
+          pip install playwright pillow
+          playwright install --with-deps chromium
+      - run: python buat_og.py
+      - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Thumbnail bulan baru"
-          git pull --rebase
-          git push
-          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          git add mandiri.html og-*.jpg
+          git diff --cached --quiet || (git commit -m "Perbarui pratinjau link" && git push)
+      - name: Terbitkan ulang GitHub Pages
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
