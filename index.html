@@ -338,12 +338,8 @@ g.addEventListener("contextmenu",function(e){e.preventDefault()})})()</script>
   <p class="info" id="dvs"></p>
   <button class="btn hide" id="dvt" style="width:100%;margin:0 0 8px"></button>
   <div id="dvl" style="max-height:420px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)"></div>
-  <label>Cadangan otomatis Firebase</label>
+  <label>Sinkron Firebase</label>
   <p class="info" id="fbs"></p>
-  <input id="fbk" placeholder="apiKey (diawali AIza...)" autocomplete="off" style="width:100%;margin-top:6px">
-  <input id="fbp" placeholder="projectId (contoh: tirto-04)" autocomplete="off" style="width:100%;margin-top:6px">
-  <div class="row" style="margin-top:6px"><button class="btn p" id="fbsv">Simpan &amp; tes</button><button class="btn" id="fbal">Salin semua data</button></div>
-  <p class="info">Saat kuota Apps Script habis, sinkron pindah otomatis ke Firebase. Data tetap dikirim ke Google Sheet begitu kuota pulih.</p>
   <label>Cadangan data</label>
   <div class="row"><button class="btn" id="ex">Unduh cadangan</button><label class="btn" style="margin:0;text-align:center">Pulihkan<input id="im" type="file" accept=".json,.txt,application/json,text/plain" class="hide"></label></div>
   <button class="btn" id="wa1" style="width:100%;margin-top:8px">Kirim ke WhatsApp</button>
@@ -1215,14 +1211,9 @@ async function fbRun(fo){if(fbBusy||!navigator.onLine)return;await fbLoadCfg();i
  fbBusy=false;fbUI();if(typeof qUI==="function")qUI()}
 function fbErr(m){return/ADMIN_ONLY|OPERATION_NOT_ALLOWED/i.test(m)?"Login Anonymous belum diaktifkan (Firebase → Authentication → Sign-in method → Anonymous).":/permission|PERMISSION|403/i.test(m)?"Aturan (Rules) Firestore belum dipasang atau menolak akses.":/API key|API_KEY|INVALID_ARGUMENT|400/i.test(m)?"apiKey atau projectId salah.":/NOT_FOUND|404/i.test(m)?"Database Firestore tidak ditemukan. Cek projectId.":m}
 function fbUI(fill){const e=$("#fbs");if(!e)return;const c=FBC(),n=Object.keys(fbQ()).length;
- if(fill&&c){if(!$("#fbk").value)$("#fbk").value=c.apiKey;if(!$("#fbp").value)$("#fbp").value=c.projectId}
  e.className="info"+(FBS.e?" err":c?" ok":"");
- e.textContent=!c?"Belum diatur. Isi apiKey dan projectId dari Firebase, lalu ketuk Simpan & tes.":FBS.e?"Gagal: "+fbErr(FBS.e)+" Antrean "+n+" data.":"Tersambung"+(FBS.t?" · terakhir "+new Date(FBS.t).toTimeString().slice(0,5):"")+(FBS.fo?" · Firebase mengambil alih sinkron":"")+" · antrean "+n+" data."}
-$("#fbsv").onclick=async()=>{const k=$("#fbk").value.trim(),p=$("#fbp").value.trim(),e=$("#fbs");if(!k||!p){e.className="info err";e.textContent="Isi apiKey dan projectId dulu.";return}
- const c={apiKey:k,projectId:p};ls.s("fbcfg",JSON.stringify(c));ls.s("fbauth","null");e.className="info";e.textContent="Menguji sambungan...";
- try{await fbCall(":runQuery",{structuredQuery:{from:[{collectionId:"r"}],limit:1}});await put("_fbcfg",c);FBS.e="";FBS.t=new Date().toISOString();fbUI();toast("Firebase tersambung. Ketuk Salin semua data untuk mengisi awal.")}catch(x){FBS.e=String(x&&x.message||x);fbUI()}};
-$("#fbal").onclick=async()=>{const e=$("#fbs");if(!FBC()){e.className="info err";e.textContent="Isi apiKey dan projectId, lalu Simpan & tes dulu.";return}
- e.className="info";e.textContent="Menyalin semua data ke Firebase...";const m=await lall(),q=fbQ();m.forEach((v,k)=>{if(!FBSKIP(k))q[k]=1});fbQS(q);while(fbBusy)await new Promise(r=>setTimeout(r,300));await fbRun(false);fbUI();if(!FBS.e)toast("Selesai menyalin ke Firebase")};
+ e.textContent=!c?"Belum diatur.":FBS.e?"Gagal: "+fbErr(FBS.e)+" Antrean "+n+" data.":"Tersambung"+(FBS.t?" · terakhir "+new Date(FBS.t).toTimeString().slice(0,5):"")+(FBS.fo?" · Firebase mengambil alih sinkron":"")+" · antrean "+n+" data."}
+
 try{localStorage.removeItem("pinh")}catch(e){}
 const _s=(()=>{try{const a=JSON.parse(ls.g("fbauth","null"));return a&&a.r===ls.g("sesi2","")?a.r:""}catch(e){return""}})();
 /* admin tetap masuk hanya saat muat ulang (maks. 15 detik); keluar aplikasi lalu buka lagi = PIN lagi */
