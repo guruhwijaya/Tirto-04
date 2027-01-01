@@ -758,7 +758,7 @@ async function doXlsx(){const T=await tbl(),u=URL.createObjectURL(mkXlsx(T)),a=d
 const bbr=b=>{const [n,y]=String(b).split(" "),i=B.findIndex(x=>x.toUpperCase()===n.toUpperCase());return JD.tl?B[i].toUpperCase()+" "+y:B[(i+1)%12].toUpperCase()+" "+(i===11?+y+1:+y)};
 const pkc=b=>{if(JD.tl)return"";const n=String(b).split(" ")[0];return"Pemakaian Bulan "+n.charAt(0)+n.slice(1).toLowerCase()};
 const rtNo=no=>String(noS(no)).replace(/^RT\s*(\w+)-(\w+)$/,"RT. $1 | $2");
-const ktr=b=>{const [n,y]=String(b).split(" "),i=B.findIndex(x=>x.toUpperCase()===n.toUpperCase());return"Pembayaran tgl "+JD.ts+"–"+JD.te+" "+B[JD.tl?i:(i+1)%12]+" "+(!JD.tl&&i===11?+y+1:+y)};
+const ktr=b=>{if(JD.tl)return"Mau komplain, silahkan ke Pak Tari";const [n,y]=String(b).split(" "),i=B.findIndex(x=>x.toUpperCase()===n.toUpperCase());return"Pembayaran tgl "+JD.ts+"–"+JD.te+" "+B[JD.tl?i:(i+1)%12]+" "+(!JD.tl&&i===11?+y+1:+y)};
 function drawCard(x,S,ox,oy,w,h,k,bln,rp){const mm=v=>v*S,pt=v=>v*0.3528*S,ff="Calibri,Carlito,Arial,sans-serif",bw=0.53,F=(z,b)=>{x.font=(b?"bold ":"")+Math.round(pt(z)*10)/10+"px "+ff};
  x.fillStyle=x.strokeStyle="#000";x.lineWidth=mm(bw);x.strokeRect(mm(ox+bw/2),mm(oy+bw/2),mm(w-bw),mm(h-bw));
  const hh=4.4+9.5*0.3528*1.2,hy=oy+bw+hh;x.textBaseline="middle";x.textAlign="center";F(9.5,1);x.fillText('AIR BERSIH "TIRTO UTOMO" RW 04 - JUNREJO',mm(ox+w/2),mm(oy+bw+hh/2));x.fillRect(mm(ox+bw),mm(hy),mm(w-2*bw),mm(bw));
