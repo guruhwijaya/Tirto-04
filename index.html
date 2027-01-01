@@ -464,7 +464,7 @@ async function sync(full){if(busy){again=true;return}if(qBlk()){st("","off");fbR
   if(full||!lp||af){const ks=new Set((await gs("keys")).keys),d2=new Set(jl("dirty"));
    if(ks.size&&!ls.g("fbok",""))for(const k of loc.keys())if(!ks.has(k)&&!d2.has(k)){await ldel(k);ch=true}
    ls.s("lastfull",String(Date.now()))}
-  const pn=await get("_pin");if(pn&&!jl("dirty").includes("_pin"))await takePin(pn);
+  const pn=await get("_pin");
   if(ch){fastOn();await loadExtra()}
   const p=jl("dirty").length+jl("pdel").length;ls.s("lastok",new Date().toISOString());st((bad?bad+" data gagal dikirim ("+lastErr.slice(0,90)+"). Data lain terkirim. Ketuk untuk coba lagi.":p?p+" data menunggu dikirim (ketuk untuk coba lagi)":"Tersinkron "+new Date().toTimeString().slice(0,5)),bad?"err":p?"pend":"ok");fbRun(false)
  }catch(e){fbRun(qBlk());st("Belum tersinkron ("+(e.message||e)+"). Data aman di HP. Ketuk untuk coba lagi.","err")}
@@ -490,23 +490,20 @@ const PH=()=>{try{return JSON.parse(localStorage.getItem("pinh")||"null")}catch(
 async function takePin(pn){if(!pn)return;if(pn.v===2){ls.s("pinh",JSON.stringify(pn));try{localStorage.removeItem("pin_petugas");localStorage.removeItem("pin_admin")}catch(e){}return}
  if(typeof pn.petugas==="string"&&typeof pn.admin==="string"&&crypto.subtle){const n={v:2,petugas:await mkpin(pn.petugas),admin:await mkpin(pn.admin)};ls.s("pinh",JSON.stringify(n));await put("_pin",n)}}
 async function pullPin(){try{const r=await gs("get",{key:"_pin"});if(r.row)await takePin(r.row.data)}catch(e){}}
-$("#lb").onclick=async()=>{const r=$("#lr").value,v=$("#lp").value,le=$("#le");
- if(!PH()&&navigator.onLine){le.textContent="Memeriksa...";await pullPin()}
- const ph=PH();let ok;
- if(ph&&ph[r]){if(!crypto.subtle){le.textContent="Buka lewat link https agar PIN bisa diperiksa.";return}ok=(await hp(v,ph[r].s))===ph[r].h}
- else{le.textContent="PIN belum terambil dari server. Nyalakan internet, lalu coba lagi.";return}
- if(!ok){le.textContent="PIN salah. Coba lagi.";return}
+async function masuk(r,v){const k=FBC().apiKey,res=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+k,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:r+"@tirto04.app",password:v,returnSecureToken:true})}),j=await res.json();
+ if(!res.ok){const m=(j.error&&j.error.message)||"";throw new Error(/INVALID|PASSWORD|EMAIL/.test(m)?"PIN salah. Coba lagi.":/TOO_MANY/.test(m)?"Terlalu banyak percobaan. Tunggu sebentar.":"Gagal masuk: "+m)}
+ return{k,r,id:j.idToken,rt:j.refreshToken,exp:Date.now()+(+j.expiresIn)*1e3}}
+$("#lb").onclick=async()=>{const r=$("#lr").value,v=$("#lp").value,le=$("#le");le.textContent="Memeriksa...";
+ try{if(navigator.onLine){const a=await masuk(r,v);ls.s("fbauth",JSON.stringify(a));if(crypto.subtle)ls.s("off_"+r,JSON.stringify(await mkpin(v)))}
+  else{const h=JSON.parse(ls.g("off_"+r,"null"));if(!h||(await hp(v,h.s))!==h.h)throw new Error("Tanpa internet: PIN salah, atau HP ini belum pernah masuk.");const a=JSON.parse(ls.g("fbauth","null"));if(!a||a.r!==r)ls.s("fbauth","null")}
+ }catch(e){le.textContent=e.message;return}
  le.textContent="";ls.s("sesi2",r);enter(r)};
 const REKAP_URL="rekap.html";
-$("#rkb").onclick=async()=>{const v=$("#rkp").value,e=$("#rke");
-  if(!PH()&&navigator.onLine){e.textContent="Memeriksa...";await pullPin()}
-  const ph=PH();let ok;
-  if(ph&&(ph.rekap||ph.admin)){if(!crypto.subtle){e.textContent="Buka lewat link https agar PIN bisa diperiksa.";return}const x=ph.rekap||ph.admin;ok=(await hp(v,x.s))===x.h}
-  else{e.textContent="PIN belum terambil dari server. Nyalakan internet, lalu coba lagi.";return}
-  if(!ok){e.textContent="PIN salah. Coba lagi.";return}
-  e.textContent="";$("#rkp").value="";ls.s("rekap_ok",String(Date.now()));location.href=REKAP_URL};
+$("#rkb").onclick=async()=>{const v=$("#rkp").value,e=$("#rke");e.textContent="Memeriksa...";
+ try{const a=await masuk("rekap",v);ls.s("tu_fbrt",JSON.stringify(a.rt))}catch(x){e.textContent=x.message;return}
+ e.textContent="";$("#rkp").value="";ls.s("rekap_ok",String(Date.now()));location.href=REKAP_URL};
 $("#rkp").onkeydown=ev=>{if(ev.key==="Enter")$("#rkb").click()};
-$("#out").onclick=()=>{try{localStorage.removeItem("sesi2")}catch(e){}role=null;$("#own").classList.add("hide");$("#ed").checked=false;$("#edw").classList.add("hide");$("#nof").checked=false;$("#nofw").classList.add("hide");$("#pc").classList.remove("hide");$("#big").style.display="none";$("#app").classList.add("hide");$("#login").classList.remove("hide");show("catat",1)};
+$("#out").onclick=()=>{try{localStorage.removeItem("sesi2");localStorage.removeItem("fbauth")}catch(e){}role=null;$("#own").classList.add("hide");$("#ed").checked=false;$("#edw").classList.add("hide");$("#nof").checked=false;$("#nofw").classList.add("hide");$("#pc").classList.remove("hide");$("#big").style.display="none";$("#app").classList.add("hide");$("#login").classList.remove("hide");show("catat",1)};
 let CV="catat";function show(v,np){if(v==="catat"&&!bukaCatat())v="album";if(!np&&v!==CV){try{history.pushState({v:v},"")}catch(e){}}CV=v;if(v==="catat")rebuild();if(v==="admin"){setTimeout(byBuka,0);setTimeout(devRender,0);fbUI(1);$("#mx").value=MAXU;jdFill()}["catat","album","prog","admin"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="album")album();if(v==="prog")prog();if(v==="admin")count()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 async function info(){const i=$("#nm").value;$("#no").value=i===""?"":urut(+i+1);const el=$("#inf"),mh=$("#mh");el.className="info";mh.textContent="";
@@ -1098,13 +1095,7 @@ $("#rkfile").onchange=async e=>{const f=e.target.files[0],m=$("#rki");if(!f)retu
 $("#rks").onclick=async()=>{if(RM||role!=="admin")return;const m=$("#rki"),wa=$("#rkwa").value.replace(/\D/g,"").replace(/^0/,"62");
  if(!QRTX){m.textContent="Upload gambar QRIS yang terbaca dulu.";return}
  await put("_rek",{wa,qr:QRTX});m.textContent="Tersimpan. Berlaku di semua HP setelah sinkron."};
-$("#sp").onclick=async()=>{const pp=$("#pp").value,pa=$("#pa").value,pk=$("#prk").value,m=$("#pi");
- if(!crypto.subtle){m.textContent="Ganti PIN hanya bisa lewat link https.";return}
- if((pp&&pp.length<4)||(pa&&pa.length<4)||(pk&&pk.length<4)){m.textContent="PIN minimal 4 karakter.";return}
- const ph=PH()||{v:2};
- if((!ph.petugas&&!pp)||(!ph.admin&&!pa)){m.textContent="Untuk pertama kali, isi kedua PIN (petugas dan admin).";return}
- if(pp)ph.petugas=await mkpin(pp);if(pa)ph.admin=await mkpin(pa);if(pk)ph.rekap=await mkpin(pk);
- ls.s("pinh",JSON.stringify(ph));await put("_pin",ph);$("#pp").value=$("#pa").value=$("#prk").value="";m.textContent="PIN tersimpan dan berlaku di semua HP. Disimpan dalam bentuk acak (hash), bukan teks asli."};
+$("#sp").onclick=()=>{$("#pi").textContent="PIN sekarang diganti lewat Firebase Console, menu Authentication."};
 $("#ex").onclick=async()=>{try{const s=db.transaction("r").objectStore("r"),[k,v]=await Promise.all([rq(s.getAllKeys()),rq(s.getAll())]);
  const u=URL.createObjectURL(new Blob([JSON.stringify(k.map((x,i)=>[x,v[i]]))],{type:"application/json"})),l=document.createElement("a");l.href=u;l.download="cadangan-meter-"+now.toISOString().slice(0,10)+".json";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);ls.s("lastbk",new Date().toISOString());$("#am2").textContent="Cadangan siap."}catch(e){$("#am2").textContent="Cadangan tidak jadi disimpan."}};
 $("#im").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const a=JSON.parse(r.result);for(const [k,v] of a){let w=v;if(k==="_cust"){const l=(await get("_cust"))||{ren:{},del:[],ext:[]};w={ren:Object.assign({},l.ren,v.ren),del:[...new Set([...l.del,...v.del])],ext:v.ext.length>=l.ext.length?v.ext:l.ext,tar:Object.assign({},l.tar,v.tar),base:Object.assign({},l.base,v.base),rt:Object.assign({},l.rt,v.rt),no:Object.assign({},l.no,v.no),ak:Object.assign({},l.ak,v.ak)}}await put(k,w)}await loadExtra();$("#am2").textContent=$("#am3").textContent="Dipulihkan: "+a.length+" data."}catch(x){$("#am2").textContent=$("#am3").textContent="File cadangan tidak valid."}};r.readAsText(f)};
@@ -1187,13 +1178,11 @@ function fbAdd(k,on){if(FBSKIP(k)||!FBC())return;const q=fbQ();q[k]=on?1:0;fbQS(
 async function fbLoadCfg(){try{const c=await get("_fbcfg");if(c&&c.apiKey&&c.projectId){const j=JSON.stringify({apiKey:c.apiKey,projectId:c.projectId});if(ls.g("fbcfg","")!==j)ls.s("fbcfg",j)}}catch(e){}}
 async function fbTok(c){let a=null;try{a=JSON.parse(ls.g("fbauth","null"))}catch(e){}
  if(a&&a.k===c.apiKey&&a.exp>Date.now()+6e4)return a.id;
- if(a&&a.k===c.apiKey&&a.rt){try{const r=await fetch("https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(c.apiKey),{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(a.rt)}),j=await r.json();if(r.ok&&j.id_token){const n={k:c.apiKey,id:j.id_token,rt:j.refresh_token,exp:Date.now()+(+j.expires_in)*1e3};ls.s("fbauth",JSON.stringify(n));return n.id}}catch(e){}}
- const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key="+encodeURIComponent(c.apiKey),{method:"POST",headers:{"Content-Type":"application/json"},body:'{"returnSecureToken":true}'}),j=await r.json();
- if(!r.ok)throw new Error((j.error&&j.error.message)||"login gagal");
- const n={k:c.apiKey,id:j.idToken,rt:j.refreshToken,exp:Date.now()+(+j.expiresIn)*1e3};ls.s("fbauth",JSON.stringify(n));return n.id}
+ if(a&&a.k===c.apiKey&&a.rt){try{const r=await fetch("https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(c.apiKey),{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(a.rt)}),j=await r.json();if(r.ok&&j.id_token){const n={k:c.apiKey,r:a.r,id:j.id_token,rt:j.refresh_token,exp:Date.now()+(+j.expires_in)*1e3};ls.s("fbauth",JSON.stringify(n));return n.id}}catch(e){}}
+ throw new Error("Belum login / sesi habis. Keluar lalu masuk lagi.")}
 async function fbCall(path,body){const c=FBC();if(!c)throw new Error("Firebase belum diatur");
  for(let t=0;t<2;t++){const id=await fbTok(c),r=await fetch("https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(c.projectId)+"/databases/(default)/documents"+path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id},body:JSON.stringify(body)});let j=null;try{j=await r.json()}catch(e){}
-  if(r.ok)return j;if(r.status===401&&t===0){ls.s("fbauth","null");continue}
+  if(r.ok)return j;if(r.status===401&&t===0){const a=JSON.parse(ls.g("fbauth","null"));if(a){a.exp=0;ls.s("fbauth",JSON.stringify(a))}continue}
   const m=j&&(j.error?j.error.message:(j[0]&&j[0].error&&j[0].error.message));throw new Error(m||"HTTP "+r.status)}}
 function fbStrip(o){return o&&typeof o==="object"&&typeof o.p==="string"&&o.p.indexOf("data:")===0?Object.assign({},o,{p:""}):o}
 async function fbPush(){const q=fbQ(),ks=Object.keys(q);if(!ks.length)return 0;const c=FBC(),base="projects/"+c.projectId+"/databases/(default)/documents/r/";
@@ -1234,7 +1223,8 @@ $("#fbsv").onclick=async()=>{const k=$("#fbk").value.trim(),p=$("#fbp").value.tr
  try{await fbCall(":runQuery",{structuredQuery:{from:[{collectionId:"r"}],limit:1}});await put("_fbcfg",c);FBS.e="";FBS.t=new Date().toISOString();fbUI();toast("Firebase tersambung. Ketuk Salin semua data untuk mengisi awal.")}catch(x){FBS.e=String(x&&x.message||x);fbUI()}};
 $("#fbal").onclick=async()=>{const e=$("#fbs");if(!FBC()){e.className="info err";e.textContent="Isi apiKey dan projectId, lalu Simpan & tes dulu.";return}
  e.className="info";e.textContent="Menyalin semua data ke Firebase...";const m=await lall(),q=fbQ();m.forEach((v,k)=>{if(!FBSKIP(k))q[k]=1});fbQS(q);while(fbBusy)await new Promise(r=>setTimeout(r,300));await fbRun(false);fbUI();if(!FBS.e)toast("Selesai menyalin ke Firebase")};
-const _s=ls.g("sesi2","");
+try{localStorage.removeItem("pinh")}catch(e){}
+const _s=(()=>{try{const a=JSON.parse(ls.g("fbauth","null"));return a&&a.r===ls.g("sesi2","")?a.r:""}catch(e){return""}})();
 /* admin tetap masuk hanya saat muat ulang (maks. 15 detik); keluar aplikasi lalu buka lagi = PIN lagi */
 const admCap=()=>{try{if(role==="admin")sessionStorage.setItem("adm",Date.now());else sessionStorage.removeItem("adm")}catch(e){}};
 let _a=0,_r=false;try{_a=+sessionStorage.getItem("adm")||0;_r=performance.getEntriesByType("navigation")[0].type==="reload"}catch(e){}
