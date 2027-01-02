@@ -901,7 +901,7 @@ $("#pvs").onclick=async()=>{if(!PVW)return;const f=new File([PVW.blob],PVW.name,
  dlFile(f);toast("Fitur kirim tidak ada, file diunduh. Kirim lewat WhatsApp > klip > Dokumen.")};
 })();
 const pr=(i,t)=>({s:t.toLowerCase(),h:'<button class="pr" data-i="'+i+'">'+esc(t)+'</button>'});let FL={ok:[],u:[]},PYM=0,PMM=0,PGT=0;const PYR=()=>+$("#py").value;
-let SH={ok:10,u:10},LK={ok:[],u:[]},FLT="all";
+let SHK="",PGY=null,SH={ok:10,u:10},LK={ok:[],u:[]},FLT="all";
 const MI=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 const prY=(i,t,cells,b)=>({s:t.toLowerCase(),b:b,h:'<button class="pr" data-i="'+i+'">'+esc(t)+'<span class="ym">'+cells.map((c,k)=>"<span><small>"+MI[k]+"</small>"+c+"</span>").join("")+"</span></button>"});
 function fcui(){document.querySelectorAll("#fc button").forEach(x=>x.classList.toggle("p",x.dataset.f===FLT))}
@@ -912,7 +912,7 @@ function drawPu(){const q=($("#ps").value||"").trim().toLowerCase(),f=a=>q?a.fil
  $("#pu").innerHTML=(!FL.ok.length&&!FL.u.length)?(q?"Tidak ada nama yang cocok.":FLT!=="all"?"Tidak ada data untuk filter ini.":""):RM?sec("ok",""):sec("u","Belum dicatat")+(FL.u.length&&FL.ok.length?'<div class="sp"></div>':"")+sec("ok","Sudah dicatat")}
 $("#ps").oninput=()=>{SH.ok=SH.u=10;drawPu()};
 function goAlbum(i){ay=+$("#py").value;$("#as").value="";afilter(1);$("#an").value=i;show("album")}
-$("#pu").onclick=e=>{const lb=e.target.closest("button[data-less]");if(lb){SH[lb.dataset.less]=10;drawPu();$("#pu").scrollIntoView();return}const mb=e.target.closest("button[data-more]");if(mb){SH[mb.dataset.more]+=20;drawPu();return}const b=e.target.closest("button[data-i]");if(b)goAlbum(+b.dataset.i)};
+$("#pu").onclick=e=>{const lb=e.target.closest("button[data-less]");if(lb){SH[lb.dataset.less]=10;drawPu();$("#pu").scrollIntoView();return}const mb=e.target.closest("button[data-more]");if(mb){SH[mb.dataset.more]+=20;drawPu();return}const b=e.target.closest("button[data-i]");if(b){PGY=scrollY;goAlbum(+b.dataset.i)}};
 async function rekap(){const y=+$("#py").value,L=await lall();let h=[],n=0,tot=0;
  const A=(no,yy,mm)=>{const r=L.get(key(no,yy,mm));return r&&typeof r==="object"?r.a:null};
  for(const i of urutan(N)){if(DEL.has(i+1))continue;tot++;const no=i+1;let c=0,bd=0,cells=[];
@@ -934,7 +934,7 @@ async function prog(){const tk=++PGT;$("#tv").innerHTML="";$("#kv").innerHTML=""
   if(x)bad++;ok.push(Object.assign(pr(i,ic+" "+noRT(no)+". "+N[i]+" · meter "+c.a),{b:x}))}
  $("#pt").textContent="Sudah dicatat "+d+" dari "+act+" konsumen ("+(JD.tl?"":"Pemakaian Bulan "+B[m]+" "+y+", ")+"dibayar tgl "+JD.ts+"–"+JD.te+" "+tagBln(m,y)+")"+(d===act?". Semua selesai.":".");bar(act?d/act:0);
  $("#pk").innerHTML='<div>Pemakaian<b>'+tot+' m³</b></div><div>Tagihan<b>'+esc(rp(tg))+'</b></div><div class="'+(bad?"bd":"")+'">Perlu dicek<b>'+bad+'</b></div>';
- LK.ok=ok;LK.u=u;SH.ok=SH.u=10;drawPu();lkui(m,y,d===act)}
+ LK.ok=ok;LK.u=u;if(SHK!==y+"_"+m){SHK=y+"_"+m;SH.ok=SH.u=10;PGY=null}drawPu();await lkui(m,y,d===act);if(PGY!=null&&CV==="prog"){const p=PGY;PGY=null;requestAnimationFrame(()=>scrollTo(0,p))}}
 async function doneSet(m,y0){const y=y0||yearFor(m),s=new Set();let ks=[];if(db){try{ks=await rq(db.transaction("r").objectStore("r").getAllKeys())}catch(e){}}else ks=[...mem.keys()];ks.forEach(k=>{const q=String(k).split("_");if(+q[1]===y&&+q[2]===m)s.add(+q[0])});return s}
 async function rebuild(){const m=+$("#bl").value,d=await doneSet(m),q=$("#sq").value.trim().toLowerCase(),sel=$("#nm").value;let h='<option value="">Pilih nama konsumen</option>',n=0;
  const edm=role==="admin"&&$("#ed").checked;
@@ -1098,8 +1098,8 @@ $("#rks").onclick=async()=>{if(RM||role!=="admin")return;const m=$("#rki"),wa=$(
  if(!QRTX){m.textContent="Upload gambar QRIS yang terbaca dulu.";return}
  await put("_rek",{wa,qr:QRTX});m.textContent="Tersimpan. Berlaku di semua HP setelah sinkron."};
 $("#sp").onclick=()=>{$("#pi").textContent="PIN sekarang diganti lewat Firebase Console, menu Authentication."};
-$("#ex").onclick=async()=>{try{const s=db.transaction("r").objectStore("r"),[k,v]=await Promise.all([rq(s.getAllKeys()),rq(s.getAll())]);
- const u=URL.createObjectURL(new Blob([JSON.stringify(k.map((x,i)=>[x,v[i]]))],{type:"application/json"})),l=document.createElement("a");l.href=u;l.download="cadangan-meter-"+now.toISOString().slice(0,10)+".json";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);ls.s("lastbk",new Date().toISOString());$("#am2").textContent="Cadangan siap."}catch(e){$("#am2").textContent="Cadangan tidak jadi disimpan."}};
+$("#ex").onclick=async()=>{try{const nama="cadangan-meter-"+now.toISOString().slice(0,10)+".json";let h=null;if(window.showSaveFilePicker){try{h=await showSaveFilePicker({suggestedName:nama,types:[{accept:{"application/json":[".json"]}}]})}catch(e){if(e.name==="AbortError")throw e}}const s=db.transaction("r").objectStore("r"),[k,v]=await Promise.all([rq(s.getAllKeys()),rq(s.getAll())]);
+ const bl=new Blob([JSON.stringify(k.map((x,i)=>[x,v[i]]))],{type:"application/json"});let ok=false;if(h){try{const w=await h.createWritable();await w.write(bl);await w.close();ok=true}catch(e){}}if(!ok){const u=URL.createObjectURL(bl),l=document.createElement("a");l.href=u;l.download=nama;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}ls.s("lastbk",new Date().toISOString());$("#am2").textContent="Cadangan siap."}catch(e){$("#am2").textContent="Cadangan tidak jadi disimpan."}};
 $("#im").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const a=JSON.parse(r.result);for(const [k,v] of a){let w=v;if(k==="_cust"){const l=(await get("_cust"))||{ren:{},del:[],ext:[]};w={ren:Object.assign({},l.ren,v.ren),del:[...new Set([...l.del,...v.del])],ext:v.ext.length>=l.ext.length?v.ext:l.ext,tar:Object.assign({},l.tar,v.tar),base:Object.assign({},l.base,v.base),rt:Object.assign({},l.rt,v.rt),no:Object.assign({},l.no,v.no),ak:Object.assign({},l.ak,v.ak)}}await put(k,w)}await loadExtra();$("#am2").textContent=$("#am3").textContent="Dipulihkan: "+a.length+" data."}catch(x){$("#am2").textContent=$("#am3").textContent="File cadangan tidak valid."}};r.readAsText(f)};
 $("#im2").onchange=$("#im").onchange;
 (function(){const cv=$("#bg3"),cx=cv.getContext("2d"),rm=matchMedia("(prefers-reduced-motion: reduce)").matches;let W=0,H=0,raf=0,last=0;window.__f=0;
