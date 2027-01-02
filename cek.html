@@ -219,6 +219,23 @@ function initPeriod(){
   bl.value=m;th.value=y;
 }
 
+/* --- periode ditentukan admin (_cfg.pm=1); jika gagal dimuat, tetap manual --- */
+async function adminPeriod(){
+  try{
+    const cf=await gget("_cfg"),row=$("#bl").closest(".row");let info=$("#pinfo"),m=-1,y=0;
+    if(cf&&cf.pm===1){
+      if(cf.pb>=0&&cf.pb<=11&&cf.pt){m=cf.pb;y=+cf.pt}
+      else{const l=await gget("_lock")||{};let best=-1;for(const k in l){const a=k.split("_").map(Number),v=a[0]*12+a[1];if(l[k]&&v>best)best=v}if(best>=0){y=Math.floor(best/12);m=best%12}}
+    }
+    const on=m>=0&&[...$("#th").options].some(o=>+o.value===y);
+    row.style.display=on?"none":"";
+    if(!on){if(info)info.remove();return}
+    $("#bl").value=m;$("#th").value=y;
+    if(!info){info=document.createElement("p");info.id="pinfo";info.className="info";info.style.fontWeight="700";row.after(info)}
+    info.textContent="Tagihan "+(cf.tl===1?B[m]+" "+y:B[(m+1)%12]+" "+(m===11?y+1:y));
+  }catch(e){}
+}
+
 /* --- pencarian --- */
 function search(){
   const q=norm($("#q").value),box=$("#res");box.textContent="";
@@ -456,6 +473,7 @@ function startClock(){
 async function boot(){
   startClock();track("open");
   initPeriod();
+  adminPeriod();
   $("#q").addEventListener("input",search);
   $("#q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doCari()}});
   $("#cari").onclick=doCari;
