@@ -136,7 +136,7 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 <div class="qr"><input id="q" type="search" placeholder="Contoh: AREMA atau 87" autocomplete="off" autocapitalize="characters" enterkeyhint="search"><button type="button" class="cari" id="cari">Cari</button></div>
 <div id="res"></div></div>
 <div id="sel" class="sel hide"><span id="seln"></span><button type="button" id="chg">Ganti</button></div>
-<div class="row">
+<div class="row" style="display:none">
 <div><label for="bl">Bulan</label><select id="bl"></select></div>
 <div><label for="th">Tahun</label><select id="th"></select></div>
 </div>
@@ -144,7 +144,7 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 </div>
 
 <div class="lc hide" id="out"></div>
-<div class="cp">©SAMGUR</div>
+<div class="cp">©SAMGUR · v5</div>
 </div></main>
 </div>
 <script>
@@ -228,9 +228,9 @@ function initPeriod(){
 }
 
 /* --- periode ditentukan admin (_cfg.pm=1); jika gagal dimuat, tetap manual --- */
-async function adminPeriod(){
-  try{
-    const cf=await gget("_cfg"),row=$("#bl").closest(".row");let info=$("#pinfo"),m=-1,y=0;
+/* baris Bulan/Tahun tersembunyi dulu; pakai pengaturan terakhir yang tersimpan agar tidak berkedip */
+function applyPeriod(cf){
+    const row=$("#bl").closest(".row");let info=$("#pinfo"),m=-1,y=0;
     if(cf&&cf.pm===1){
       if(cf.pb>=0&&cf.pb<=11&&cf.pt){m=cf.pb;y=+cf.pt}
       else{const d=new Date(),v=d.getFullYear()*12+d.getMonth()-1;y=Math.floor(v/12);m=v%12} /* otomatis: bulan lalu */
@@ -241,7 +241,13 @@ async function adminPeriod(){
     $("#bl").value=m;$("#th").value=y;
     if(!info){info=document.createElement("p");info.id="pinfo";info.className="info";info.style.fontWeight="700";row.after(info)}
     info.textContent="Tagihan "+(cf.tl===1?B[m]+" "+y:B[(m+1)%12]+" "+(m===11?y+1:y))+(cf.tl===1?"":" · Pemakaian "+B[m]+" "+y);
-  }catch(e){}
+}
+async function adminPeriod(){
+  try{
+    const cf=await gget("_cfg")||{};
+    applyPeriod(cf);
+    try{localStorage.setItem("cekv_pcfg",JSON.stringify(cf))}catch(e){}
+  }catch(e){if(!$("#pinfo"))$("#bl").closest(".row").style.display=""}
 }
 
 /* --- pencarian --- */
@@ -485,6 +491,7 @@ function startClock(){
 async function boot(){
   startClock();track("open");
   initPeriod();
+  try{const c=JSON.parse(localStorage.getItem("cekv_pcfg"));if(c){if(c.tl===1)MD.tl=1;applyPeriod(c)}}catch(e){}
   adminPeriod();
   $("#q").addEventListener("input",search);
   $("#q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doCari()}});
